@@ -1,1 +1,36 @@
-# farm-valley
+# Farm Valley
+
+Jogo de fazenda idle e gerenciamento para celular e computador. Plante, regue, colha, venda na feira e contrate ajudantes que continuam trabalhando com o jogo fechado.
+
+## Jogar
+
+Abra o `index.html` no navegador. Não precisa instalar nada.
+
+Para colocar no ar com o GitHub Pages: **Settings → Pages → Deploy from a branch → `main` / `(root)`**.
+
+## Como funciona
+
+- **Canteiros:** toque ou arraste o dedo para plantar, regar e colher. Colher já replanta. Regar corta 25% do tempo que falta, uma vez por plantio.
+- **Feira:** cada preço sobe e desce no seu ritmo, e cai quando você vende muito da mesma planta. Variar a plantação rende mais.
+- **Ajudantes:** cada um cuida de um canteiro a cada 8 segundos, por até 12 horas com o jogo fechado.
+- **Celeiro e caminhão:** com o celeiro cheio a colheita para. O caminhão vende o que sobra, por uma parte do preço.
+- **Jogo salvo:** fica no navegador deste aparelho. Ainda não passa de um aparelho para outro.
+
+## Código
+
+| Arquivo | O que tem |
+| --- | --- |
+| `js/regras.js` | Plantas, preços, melhorias, objetivos e a passagem do tempo. Não depende da tela. |
+| `js/arte.js` | Desenhos em SVG. |
+| `js/tela.js` | Interface, toques, som e jogo salvo. |
+| `tests/` | Testes das regras. |
+
+Para criar uma planta, acrescente uma linha em `CROPS` (`js/regras.js`) e os desenhos em `FIELD` e `ICON` (`js/arte.js`). A barra de sementes tem lugar para seis plantas; com mais, ajuste `.sementes` no CSS.
+
+Testes (Node 22 ou mais novo, sem dependências):
+
+```sh
+npm test
+```
+
+As fontes Grandstander e Atkinson Hyperlegible usam a licença SIL OFL, incluída em `fonts/`.

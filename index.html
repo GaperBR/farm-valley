@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Farm Valley</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14532f">
+<meta name="description" content="Plante, colha, venda na feira e faça a fazenda crescer, mesmo com o jogo fechado.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icone-192.png">
+<link rel="apple-touch-icon" href="icons/icone-192.png">
+<link rel="stylesheet" href="css/jogo.css">
+</head>
+<body data-view="fazenda">
+<header class="topo">
+  <h1>Farm Valley</h1>
+  <p class="saldo" id="saldo"><span data-icon="moeda"></span><b id="moedas">0</b><span class="sr">moedas</span></p>
+  <p class="estoque" id="estoque"><span data-icon="celeiro"></span><span><span class="sr">Celeiro: </span><b id="caixas">0/20</b></span></p>
+  <button id="abrir-menu" class="menu" type="button" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+</header>
+
+<main class="fazenda" id="fazenda" aria-label="Fazenda">
+  <div class="objetivo" id="objetivo"></div>
+  <div class="campo" id="campo"></div>
+  <div class="sementes" id="sementes" role="group" aria-label="Escolha o que plantar"></div>
+</main>
+
+<section class="banca" id="banca" aria-label="Feira e melhorias">
+  <div class="toldo" aria-hidden="true"></div>
+  <div class="placas" id="feira"></div>
+  <div class="placas" id="melhorias"></div>
+</section>
+
+<nav class="abas" id="abas" aria-label="Telas">
+  <button type="button" data-go="fazenda">Fazenda</button>
+  <button type="button" data-go="feira">Feira</button>
+  <button type="button" data-go="melhorias">Melhorias</button>
+</nav>
+
+<p class="aviso" id="aviso" role="status"></p>
+
+<dialog id="volta" aria-labelledby="volta-titulo">
+  <h2 id="volta-titulo">Enquanto você esteve fora</h2>
+  <div id="volta-texto"></div>
+  <form method="dialog"><button class="botao">Voltar para a fazenda</button></form>
+</dialog>
+
+<dialog id="menu" aria-labelledby="menu-titulo">
+  <h2 id="menu-titulo">Menu</h2>
+  <p>O jogo salva sozinho neste aparelho.</p>
+  <div class="opcoes">
+    <button type="button" class="botao claro" id="som" aria-pressed="true">Som ligado</button>
+    <button type="button" class="botao claro" id="recomecar">Recomeçar do zero</button>
+  </div>
+  <form method="dialog"><button class="botao">Continuar jogando</button></form>
+</dialog>
+
+<dialog id="outra-aba" aria-labelledby="outra-titulo">
+  <h2 id="outra-titulo">Jogo aberto em outra aba</h2>
+  <p>A fazenda continua por lá. Para jogar aqui, recarregue esta página.</p>
+</dialog>
+
+<script src="js/regras.js"></script>
+<script src="js/arte.js"></script>
+<script src="js/tela.js"></script>
+</body>
+</html>
