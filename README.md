@@ -11,6 +11,9 @@ Para colocar no ar com o GitHub Pages: **Settings → Pages → Deploy from a br
 ## Como funciona
 
 - **Canteiros:** toque ou arraste o dedo para plantar, regar e colher. Colher já replanta. Regar corta 25% do tempo que falta, uma vez por plantio.
+- **Clima:** sol, chuva, seca e geada são sorteados a cada 10 minutos e mudam o ritmo das plantas. O jogador não controla o tempo, só vê a previsão.
+- **Estações:** cada uma dura 7 dias reais, muda a chance de cada tempo e favorece algumas plantas.
+- **Sementes que aprendem:** colher plantas que viveram um tempo ensina a espécie, até nascer uma semente adaptada a ele. Duas sementes adaptadas podem ser cruzadas. São 60 para colecionar.
 - **Feira:** cada preço sobe e desce no seu ritmo, e cai quando você vende muito da mesma planta. Variar a plantação rende mais.
 - **Ajudantes:** cada um cuida de um canteiro a cada 8 segundos, por até 12 horas com o jogo fechado.
 - **Celeiro e caminhão:** com o celeiro cheio a colheita para. O caminhão vende o que sobra, por uma parte do preço.
@@ -24,6 +27,8 @@ Para colocar no ar com o GitHub Pages: **Settings → Pages → Deploy from a br
 | `js/arte.js` | Desenhos em SVG. |
 | `js/tela.js` | Interface, toques, som e jogo salvo. |
 | `tests/` | Testes das regras. |
+
+A duração do clima (`SPELL`) e das estações (`SEASON`) e as chances de cada tempo ficam no começo de `js/regras.js`. O sorteio usa um número guardado no save, então o cálculo com o jogo fechado dá sempre o mesmo resultado.
 
 Para criar uma planta, acrescente uma linha em `CROPS` (`js/regras.js`) e os desenhos em `FIELD` e `ICON` (`js/arte.js`). A barra de sementes tem lugar para seis plantas; com mais, ajuste `.sementes` no CSS.
 

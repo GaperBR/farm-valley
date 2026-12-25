@@ -78,7 +78,7 @@ test('celeiro cheio segura a colheita sem perder a planta; o caminhão resolve',
 
 test('vender muito derruba o preço, que depois se recupera', () => {
   const s = rich();
-  s.barn.milho = 200;
+  s.barn.milho = s.worth.milho = 200;
   R.sell(s, 'milho', 200, T0);
   assert.equal(R.demandAt(s, 'milho', T0), R.DEMAND_MIN);
   assert.ok(R.demandAt(s, 'milho', T0 + HOUR) > 0.99);
@@ -133,7 +133,10 @@ test('um ajudante sobrecarregado atende todos os canteiros', () => {
 test('salvar e carregar preserva a fazenda', () => {
   const s = rich({ ajudante: 2, adubo: 3 });
   R.plant(s, 0, 'cafe', T0);
-  s.barn.milho = 7;
+  s.barn.milho = s.worth.milho = 7;
+  s.seeds.cafe.have = ['geada'];
+  s.seeds.cafe.born = { geada: { at: T0, season: 'inverno', how: 'clima' } };
+  s.seeds.cafe.use = 'geada';
   assert.deepEqual(R.load(R.save(s), T0 + 5 * SEC), s);
 });
 
@@ -155,6 +158,115 @@ test('relógio que volta no tempo não congela a fazenda', () => {
   const back = R.load(R.save(s), T0 - 24 * HOUR);
   assert.equal(back.time, T0 - 24 * HOUR);
   assert.ok(R.isRipe(back.plots[0], back.time + 10 * SEC));
+});
+
+// Primeiro dia com um certo tempo, longe do começo do jogo.
+const dayOf = (s, weather, season) => {
+  for (let d = 2; ; d++) if (R.weatherOf(s, d).id === weather && (!season || R.seasonOf(d).id === season)) return R.spellStart(s, d);
+};
+
+test('o clima varia por fazenda, respeita a estação e não muda ao recarregar', () => {
+  const a = R.newGame(T0, 1);
+  const b = R.newGame(T0, 2);
+  const days = Array.from({ length: (4 * R.SEASON) / R.SPELL }, (_, d) => d);
+  const sky = (s) => days.map((d) => R.weatherOf(s, d).id).join();
+  assert.notEqual(sky(a), sky(b));
+  assert.equal(sky(R.load(R.save(a), T0)), sky(a));
+  for (const [i, season] of R.SEASONS.entries()) {
+    const own = days.filter((d) => d > 1 && R.seasonOf(d) === season);
+    R.WEATHERS.forEach((w, j) => {
+      const share = own.filter((d) => R.weatherOf(a, d) === w).length / own.length;
+      assert.ok(Math.abs(share - season.odds[j] / 100) < 0.05, `${R.SEASONS[i].id} ${w.id} ${share}`);
+    });
+  }
+});
+
+test('chuva acelera, seca atrasa e a estação preferida ajuda', () => {
+  const s = rich();
+  assert.equal(R.timeToGrow(s, 'alface', T0), 10 * SEC);
+  assert.equal(R.timeToGrow(s, 'alface', T0 + R.SPELL), 8 * SEC);
+  assert.ok(R.timeToGrow(s, 'alface', dayOf(s, 'seca', 'outono')) > 14 * SEC);
+  assert.equal(Math.round(R.timeToGrow(s, 'alface', dayOf(s, 'sol', 'inverno'))), 8 * SEC);
+});
+
+test('planta que atravessa a mudança do tempo cresce no ritmo de cada dia', () => {
+  const s = rich();
+  R.plant(s, 0, 'milho', T0 + R.SPELL - 10 * SEC);
+  assert.equal(s.plots[0].readyAt, T0 + R.SPELL + 16 * SEC);
+});
+
+test('regar rende mais na seca e não faz nada na chuva', () => {
+  const s = rich();
+  const dry = dayOf(s, 'seca', 'outono');
+  R.plant(s, 0, 'alface', dry);
+  const left = s.plots[0].readyAt - dry;
+  R.water(s, 0, dry);
+  assert.ok(Math.abs((s.plots[0].readyAt - dry) / left - 0.6) < 1e-6);
+  R.plant(s, 1, 'alface', T0 + R.SPELL);
+  assert.equal(R.water(s, 1, T0 + R.SPELL).why, 'rain');
+});
+
+test('a semente aprende o tempo que viveu e passa a render mais nele', () => {
+  const s = rich();
+  const dry = dayOf(s, 'seca', 'outono');
+  const common = R.timeToGrow(s, 'milho', dry);
+  let born = [];
+  let t = dry;
+  for (let i = 0; i < R.CROP.milho.learn; i++) {
+    R.plant(s, 0, 'milho', dry);
+    t = s.plots[0].readyAt;
+    assert.equal(born.length, 0);
+    s.barn.milho = s.worth.milho = 0;
+    born = R.harvest(s, 0, t).born;
+    s.plots[0].crop = null;
+  }
+  assert.deepEqual(born, [{ id: 'milho', variety: 'seca' }]);
+  assert.deepEqual(s.seeds.milho.born.seca, { at: t, season: 'outono', how: 'clima' });
+  assert.equal(R.chooseSeed(s, 'milho', 'geada'), false);
+  assert.equal(R.chooseSeed(s, 'milho', 'seca'), true);
+  assert.ok(R.timeToGrow(s, 'milho', dry) < common);
+  const before = R.unitPrice(s, 'milho', dry);
+  s.barn.milho = s.worth.milho = 0;
+  R.plant(s, 0, 'milho', dry);
+  R.harvest(s, 0, s.plots[0].readyAt);
+  assert.ok(R.unitPrice(s, 'milho', dry) > before);
+});
+
+test('cruzar exige as duas sementes e moedas, e junta as duas vantagens', () => {
+  const s = rich();
+  assert.equal(R.cross(s, 'milho', 'seca', 'chuva', T0), false);
+  s.seeds.milho.have = ['seca', 'chuva'];
+  s.coins = 0;
+  assert.equal(R.cross(s, 'milho', 'seca', 'chuva', T0), false);
+  s.coins = R.crossCost('milho');
+  assert.equal(R.cross(s, 'milho', 'seca', 'chuva', T0), true);
+  assert.equal(s.coins, 0);
+  assert.equal(R.cross(s, 'milho', 'seca', 'seca', T0), false);
+  assert.equal(R.varietyName('milho', 'chuva+seca'), 'Milho da caatinga');
+  assert.ok(R.varietyWorth('chuva+seca') > R.varietyWorth('seca'));
+});
+
+test('misturar caixas comuns e especiais não cria nem perde valor', () => {
+  const s = rich();
+  s.barn.milho = 4;
+  s.worth.milho = 4.5;
+  R.sell(s, 'milho', 2, T0);
+  assert.equal(s.worth.milho, 2.25);
+  R.sell(s, 'milho', 2, T0);
+  assert.equal(s.worth.milho, 0);
+});
+
+test('save de antes do clima continua abrindo', () => {
+  const old = JSON.parse(R.save(rich({ ajudante: 1 })));
+  old.barn.milho = 3;
+  old.v = 1;
+  for (const key of ['seed', 'epoch', 'worth', 'seeds']) delete old[key];
+  const s = R.load(JSON.stringify(old), T0 + HOUR);
+  assert.equal(s.worth.milho, 3);
+  assert.equal(R.discovered(s), 0);
+  R.plant(s, 0, 'alface', s.time);
+  R.advance(s, T0 + HOUR);
+  assert.equal(s.time, T0 + HOUR);
 });
 
 test('objetivo só paga quando cumprido, e uma vez', () => {

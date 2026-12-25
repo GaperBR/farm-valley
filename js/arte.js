@@ -77,6 +77,10 @@
       <path d="M32 90V58H68V90Z" fill="#f4efe6"/><path d="M36 86V62H64V86ZM36 62L64 86M64 62L36 86" fill="none" stroke="#c23327" stroke-width="4"/>`,
     adubo: `<path d="M20 24C30 30 70 30 80 24L86 84C70 94 30 94 14 84Z" fill="#c99a5b"/><path d="M20 24C30 14 70 14 80 24C70 31 30 31 20 24Z" fill="#8c5a31"/>${at(50, 78, 1.25, leaf(-34, 30, 11, '#3f8a38') + leaf(34, 30, 11, '#5fae45'))}`,
     selecao: `<path d="M22 14H78V90H22Z" fill="#fff7dc"/><path d="M22 14H78V30H22Z" fill="#e5457f"/>${at(50, 74, 1.15, leaf(-40, 28, 10, '#3f8a38') + leaf(40, 28, 10, '#5fae45'))}<path d="M50 34L53 41L60 42L55 47L56 54L50 50" fill="#ffc928"/>`,
+    sol: `<g stroke="#f59a16" stroke-width="8" stroke-linecap="round">${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<path transform="rotate(${a} 50 50)" d="M50 6V15"/>`).join('')}</g>${dot(50, 50, 27, '#ffc21f')}`,
+    chuva: `<path d="M24 58C4 56 8 30 27 33C31 10 65 10 69 30C92 28 95 57 75 58Z" fill="#5b8fb8"/><g stroke="#2f7fd0" stroke-width="7" stroke-linecap="round"><path d="M30 70L25 84M51 70L46 90M72 70L67 84"/></g>`,
+    seca: `${dot(50, 34, 24, '#f2701d')}<path d="M4 64H96V94H4Z" fill="#c98a4e"/><path d="M24 64L32 76L22 94M32 76L52 82L60 64M52 82L56 94M78 64L72 78L84 94" fill="none" stroke="#6d3d1c" stroke-width="4.5" stroke-linejoin="round"/>`,
+    geada: `<g stroke="#2d8fc4" stroke-width="7" stroke-linecap="round" fill="none">${[0, 60, 120].map((a) => `<path transform="rotate(${a} 50 50)" d="M50 8V92M38 17L50 28L62 17M38 83L50 72L62 83"/>`).join('')}</g>`,
     moeda: `${dot(50, 52, 42, '#c98a12')}${dot(50, 47, 42, '#ffcf33')}<circle cx="50" cy="47" r="31" fill="none" stroke="#e0a21b" stroke-width="6"/>${at(50, 68, 1.2, leaf(-30, 34, 10, '#c98a12') + leaf(30, 34, 10, '#c98a12'))}`,
   };
 
