@@ -13,54 +13,65 @@
 <link rel="stylesheet" href="css/cena.css">
 </head>
 <body data-view="fazenda">
-<header class="topo">
-  <h1 class="sr">Farm Valley</h1>
+<h1 class="sr">Farm Valley</h1>
+<header class="topo placa">
+  <button type="button" class="ceu" id="ceu"></button>
   <p class="saldo" id="saldo"><span data-icon="moeda"></span><b id="moedas">0</b><span class="sr">moedas</span></p>
-  <p class="estoque" id="estoque"><span data-icon="celeiro"></span><span><span class="sr">Celeiro: </span><b id="caixas">0/20</b></span><i class="nivel" id="nivel"></i></p>
-  <button id="abrir-menu" class="menu" type="button" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+  <p class="estoque" id="estoque"><span data-icon="celeiro"></span><span class="sr">Celeiro: </span><b id="caixas">0/20</b><i class="barra"><i id="nivel"></i></i></p>
+  <button id="abrir-menu" class="menu" type="button" aria-label="Menu"><span data-icon="menu"></span></button>
 </header>
 
 <main class="fazenda" id="fazenda" aria-label="Fazenda">
-  <div class="faixa">
-    <button type="button" class="ceu" id="ceu"></button>
-    <button type="button" class="alerta" id="alerta" hidden></button>
-    <div class="objetivo" id="objetivo"></div>
-  </div>
   <div class="campo" id="campo"></div>
-  <div class="clima" aria-hidden="true"></div>
-  <div class="sementes" id="sementes" role="group" aria-label="Escolha o que plantar"></div>
+  <div class="faixa">
+    <button type="button" class="alerta" id="alerta" hidden></button>
+    <div class="objetivo ficha" id="objetivo"></div>
+  </div>
+  <div class="mao">
+    <p class="legenda" id="legenda"></p>
+    <div class="sementes placa" id="sementes" role="group" aria-label="Escolha o que plantar"></div>
+  </div>
 </main>
+
+<nav class="abas" id="abas" aria-label="Telas">
+  <button type="button" data-go="feira"><span data-icon="feira"></span><b>Feira</b><i></i></button>
+  <button type="button" data-go="colecao"><span data-icon="selecao"></span><b>Sementes</b><i></i></button>
+  <button type="button" data-go="equipe"><span data-icon="ajudante"></span><b>Equipe</b><i></i></button>
+  <button type="button" data-go="melhorias"><span data-icon="martelo"></span><b>Melhorias</b><i></i></button>
+</nav>
 
 <div class="veu" id="veu"></div>
 <section class="banca" id="banca" aria-labelledby="banca-titulo">
-  <header class="letreiro">
-    <h2 id="banca-titulo"></h2>
-    <button type="button" class="fechar" id="fechar" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button>
-  </header>
-  <div class="rolagem">
-  <div class="placas" id="feira"></div>
-  <div class="placas" id="colecao"></div>
-  <div class="placas" id="equipe"></div>
-  <div class="placas" id="melhorias"></div>
+  <div class="marcadores" id="marcadores" role="group" aria-label="Trocar de tela">
+    <button type="button" data-go="feira" aria-label="Feira"><span data-icon="feira"></span></button>
+    <button type="button" data-go="colecao" aria-label="Sementes"><span data-icon="selecao"></span></button>
+    <button type="button" data-go="equipe" aria-label="Equipe"><span data-icon="ajudante"></span></button>
+    <button type="button" data-go="melhorias" aria-label="Melhorias"><span data-icon="martelo"></span></button>
+  </div>
+  <div class="janela">
+    <header class="letreiro">
+      <h2 id="banca-titulo"></h2>
+      <span id="banca-nota"></span>
+      <button type="button" class="fechar" id="fechar" aria-label="Fechar"><span data-icon="fechar"></span></button>
+    </header>
+    <div class="rolagem">
+      <div class="folha" id="feira"></div>
+      <div class="folha" id="colecao"></div>
+      <div class="folha" id="equipe"></div>
+      <div class="folha" id="melhorias"></div>
+    </div>
   </div>
 </section>
 
-<nav class="abas" id="abas" aria-label="Telas">
-  <button type="button" data-go="feira"><span data-icon="feira"></span>Feira<i></i></button>
-  <button type="button" data-go="colecao"><span data-icon="selecao"></span>Sementes<i></i></button>
-  <button type="button" data-go="equipe"><span data-icon="ajudante"></span>Equipe<i></i></button>
-  <button type="button" data-go="melhorias"><span data-icon="martelo"></span>Melhorias<i></i></button>
-</nav>
-
 <p class="aviso" id="aviso" role="status"></p>
 
-<dialog id="volta" aria-labelledby="volta-titulo">
+<dialog id="volta" class="janela" aria-labelledby="volta-titulo">
   <h2 id="volta-titulo">Enquanto você esteve fora</h2>
   <div id="volta-texto"></div>
   <form method="dialog"><button class="botao">Voltar para a fazenda</button></form>
 </dialog>
 
-<dialog id="previsao" aria-labelledby="previsao-titulo">
+<dialog id="previsao" class="janela" aria-labelledby="previsao-titulo">
   <h2 id="previsao-titulo"></h2>
   <div id="previsao-texto"></div>
   <h3>Treinar a virada</h3>
@@ -69,7 +80,7 @@
 </dialog>
 
 <dialog id="virada" class="virada" aria-labelledby="virada-titulo">
-  <div class="cartao inicio">
+  <div class="cartao janela inicio">
     <div class="virada-icone" id="virada-icone"></div>
     <h2 id="virada-titulo"></h2>
     <p id="virada-como"></p>
@@ -78,17 +89,17 @@
     <button type="button" class="botao claro" id="virada-sair">Agora não</button>
   </div>
   <div class="arena">
-    <div class="virada-topo">
+    <div class="virada-topo placa">
       <b id="virada-nome"></b>
       <span class="recurso" id="virada-recurso"><span id="virada-ferramenta"></span><b id="virada-numero"></b></span>
-      <span>Salvas <b id="virada-salvas"></b></span>
+      <span class="salvas"><span class="sr">Salvas: </span><span data-icon="alface"></span><b id="virada-salvas"></b></span>
       <button type="button" class="botao claro" id="virada-desistir">Sair</button>
     </div>
     <div class="virada-barra"><i id="virada-tempo"></i></div>
     <div class="virada-campo" id="virada-campo"></div>
     <button type="button" class="botao poco" id="virada-poco">Encher o balde</button>
   </div>
-  <div class="cartao fim">
+  <div class="cartao janela fim">
     <div class="estrelas" id="virada-estrelas" role="img"></div>
     <h2 id="virada-placar"></h2>
     <p id="virada-resultado"></p>
@@ -97,7 +108,7 @@
   </div>
 </dialog>
 
-<dialog id="nasceu" aria-labelledby="nasceu-titulo">
+<dialog id="nasceu" class="janela" aria-labelledby="nasceu-titulo">
   <div class="retrato" id="nasceu-retrato"></div>
   <h2 id="nasceu-titulo"></h2>
   <p id="nasceu-texto"></p>
@@ -107,7 +118,7 @@
   </form>
 </dialog>
 
-<dialog id="menu" aria-labelledby="menu-titulo">
+<dialog id="menu" class="janela" aria-labelledby="menu-titulo">
   <h2 id="menu-titulo">Menu</h2>
   <p>O jogo salva sozinho neste aparelho.</p>
   <div class="opcoes">
@@ -121,7 +132,7 @@
 
 <dialog id="abertura" class="abertura" aria-label="Abertura do jogo"></dialog>
 
-<dialog id="outra-aba" aria-labelledby="outra-titulo">
+<dialog id="outra-aba" class="janela" aria-labelledby="outra-titulo">
   <h2 id="outra-titulo">Jogo aberto em outra aba</h2>
   <p>A fazenda continua por lá. Para jogar aqui, recarregue esta página.</p>
 </dialog>

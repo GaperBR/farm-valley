@@ -109,7 +109,7 @@
   function open(opts) {
     options = opts;
     $('virada-titulo').textContent = opts.name;
-    $('virada-nome').textContent = opts.practice ? `Treino: ${opts.name.toLowerCase()}` : opts.name;
+    $('virada-nome').textContent = opts.name;
     $('virada-como').textContent = GUIDE[opts.kind].how;
     $('virada-icone').innerHTML = A.icon(opts.kind);
     $('virada-premio').textContent = opts.intro;

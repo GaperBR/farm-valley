@@ -124,8 +124,8 @@
     document.body.dataset.estacao = season.id;
     document.body.dataset.tempo = weather.id;
     const next = [1, 2, 3].map((n) => R.weatherOf(state, spell + n));
-    html($('ceu'), `<b>${season.name}</b><span class="agora">${A.icon(weather.id)}${weather.name}</span><span class="falta">${left < 60000 ? '1min' : `${Math.ceil(left / 60000)}min`}</span>
-      <span class="proximos"><span class="sr">Depois: ${next.map((w) => w.name).join(', ')}.</span>${next.map((w) => A.icon(w.id)).join('')}</span>`);
+    html($('ceu'), `${A.icon(weather.id)}<span class="agora"><b>${season.name}</b><span><span class="nome">${weather.name}, </span>${left < 60000 ? '1min' : `${Math.ceil(left / 60000)}min`}</span></span>
+      <span class="proximos"><span class="sr">Depois: ${next.map((w) => w.name).join(', ')}.</span><span aria-hidden="true">Depois</span>${next.map((w) => A.icon(w.id)).join('')}</span>`);
   }
 
   $('ceu').addEventListener('click', () => {
@@ -139,8 +139,7 @@
     $('previsao-texto').innerHTML = `<p>${joinNames(liked).replace(/^./, (c) => c.toUpperCase())} ${liked.length > 1 ? 'gostam' : 'gosta'} desta estação e ${liked.length > 1 ? 'crescem' : 'cresce'} 25% mais rápido.</p>
       <p><b>Agora, ${weather.name.toLowerCase()}:</b> ${WEATHER_TEXT[weather.id]}</p>
       <ul class="previsao">${[1, 2, 3, 4, 5].map((n) => { const w = R.weatherOf(state, spell + n); return `<li><span>${clock(n)}</span>${A.icon(w.id)}<b>${w.name}</b></li>`; }).join('')}</ul>
-      <p>Chance de cada tempo na estação: ${joinNames(R.WEATHERS.map((w, i) => [w, season.odds[i]]).filter(([, odd]) => odd).map(([w, odd]) => `${w.name.toLowerCase()} ${odd}%`))}.</p>
-      <p>No fim ${season.id === 'primavera' ? 'da' : 'do'} ${season.name.toLowerCase()} vem ${turn.id === 'vento' ? 'uma ventania' : `uma ${turn.name.toLowerCase()}`}. Você tem 24 horas para proteger a fazenda, ou a equipe cuida disso.</p>`;
+      <p>No fim ${season.id === 'primavera' ? 'da' : 'do'} ${season.name.toLowerCase()} vem ${turn.id === 'vento' ? 'uma ventania' : `uma ${turn.name.toLowerCase()}`}. Você terá 24 horas para proteger a fazenda.</p>`;
     $('previsao').showModal();
   });
 
@@ -237,33 +236,42 @@
     draw();
   });
 
+  // Uma planta por vez: escolha em cima, detalhe e variedades embaixo.
+  let bookCrop = 'alface';
   function drawCollection() {
     if (document.body.dataset.view !== 'colecao') return;
-    const cards = R.CROPS.filter((c) => state.crops[c.id]).map((c) => {
-      const book = state.seeds[c.id];
-      const pick = (v, icon, name) => `<button type="button" class="traco" data-k="${c.id}:${v}" data-use="${v}" aria-pressed="${book.use === v}">${icon}<b>${name}</b></button>`;
-      const singles = R.WEATHERS.map((w) => (book.have.includes(w.id) ? pick(w.id, A.icon(w.id), w.seedName)
-        : `<div class="traco aprendendo" title="Colheitas que viveram ${w.name.toLowerCase()}">${A.icon(w.id)}<b>${book.learn[w.id]}/${c.learn}</b><i style="width:${(book.learn[w.id] / c.learn) * 100}%"></i></div>`));
-      const crosses = Object.entries(R.CROSS_NAMES).map(([key, name]) => {
-        const icons = R.traits(key).map(A.icon).join('');
-        if (book.have.includes(key)) return pick(key, `<span class="par">${icons}</span>`, name);
-        if (!R.traits(key).every((t) => book.have.includes(t))) return '';
-        const cost = R.crossCost(c.id);
-        return `<button type="button" class="traco cruzar" data-k="${c.id}:x${key}" data-cross="${key}"><span class="par">${icons}</span><b>Cruzar</b><span class="custo">${coin()}${fmt(cost)}</span></button>`;
-      }).join('');
-      const origin = book.born[book.use];
-      const when = origin ? ` ${origin.how === 'clima' ? 'Nasceu' : 'Cruzada'} em ${new Date(origin.at).toLocaleDateString('pt-BR')}, ${{ primavera: 'na primavera', verao: 'no verão', outono: 'no outono', inverno: 'no inverno' }[origin.season]}.` : '';
-      return `<article class="placa pacote" data-crop="${c.id}">${A.icon(c.id)}<div><h3>${R.varietyName(c.id, book.use)}</h3><p>${varietyEffect(book.use)}${when}</p></div>
-        <div class="tracos">${pick('', A.icon('selecao'), 'comum')}${singles.join('')}${crosses}</div></article>`;
+    $('banca-nota').textContent = `${R.discovered(state)} de ${R.CROPS.length * R.allVarieties.length}`;
+    const shelf = R.CROPS.map((c) => {
+      const open = state.crops[c.id];
+      return `<button type="button" class="casa${open ? '' : ' fechada'}" data-k="ver:${c.id}" data-see="${c.id}" aria-pressed="${bookCrop === c.id}" aria-label="${c.name}${open ? '' : ', ainda não liberada'}" ${open ? '' : 'disabled'}>${A.icon(c.id)}</button>`;
+    }).join('');
+    const c = R.CROP[bookCrop];
+    const book = state.seeds[c.id];
+    const pick = (v, icon, name) => `<button type="button" class="traco casa" data-k="${c.id}:${v}" data-use="${v}" aria-pressed="${book.use === v}"><span class="par">${icon}</span><b>${name}</b></button>`;
+    const singles = R.WEATHERS.map((w) => (book.have.includes(w.id) ? pick(w.id, A.icon(w.id), w.seedName)
+      : `<div class="traco casa aprendendo" title="Colheitas que viveram ${w.name.toLowerCase()}"><span class="par">${A.icon(w.id)}</span><b>${book.learn[w.id]}/${c.learn}</b><i class="barra"><i style="width:${(book.learn[w.id] / c.learn) * 100}%"></i></i></div>`));
+    const crosses = Object.entries(R.CROSS_NAMES).map(([key, name]) => {
+      const icons = R.traits(key).map(A.icon).join('');
+      if (book.have.includes(key)) return pick(key, icons, name);
+      const ready = R.traits(key).every((t) => book.have.includes(t));
+      if (!ready) return `<div class="traco casa misterio" title="Descubra as duas sementes para cruzar"><span class="par">${icons}</span><b>?</b></div>`;
+      return `<button type="button" class="traco casa cruzar" data-k="${c.id}:x${key}" data-cross="${key}" aria-label="Cruzar por ${fmt(R.crossCost(c.id))} moedas"><span class="par">${icons}</span><b class="custo">${coin()}${fmt(R.crossCost(c.id))}</b></button>`;
     });
-    htmlKeepingFocus($('colecao'), `<div class="resumo"><h2>Coleção: ${R.discovered(state)} de ${R.CROPS.length * R.allVarieties.length}</h2>
-      <p>Cada colheita ensina à planta o tempo em que ela cresceu. Quando aprende, nasce uma semente nova.</p></div>${cards.join('')}`);
+    const origin = book.born[book.use];
+    const when = origin ? ` ${origin.how === 'clima' ? 'Nasceu' : 'Cruzada'} em ${new Date(origin.at).toLocaleDateString('pt-BR')}.` : '';
+    htmlKeepingFocus($('colecao'), `<div class="estante">${shelf}</div>
+      <article class="ficha detalhe"><div class="vaso${varietyClass(book.use)}">${A.plant(c.id)}</div><div><h3>${R.varietyName(c.id, book.use)}</h3><p>${varietyEffect(book.use)}${when}</p></div></article>
+      <div class="tracos">${pick('', A.icon('selecao'), 'comum')}${singles.join('')}${crosses.join('')}</div>
+      <p class="dica">Cada colheita ensina à planta o tempo em que ela cresceu. Duas sementes aprendidas podem ser cruzadas.</p>`);
   }
   $('colecao').addEventListener('click', (e) => {
     const button = e.target.closest('button');
     if (!button || stopped) return;
-    const { crop } = button.closest('article').dataset;
-    if (button.dataset.cross) {
+    const crop = bookCrop;
+    if (button.dataset.see) {
+      bookCrop = button.dataset.see;
+      draw();
+    } else if (button.dataset.cross) {
       const [a, b] = button.dataset.cross.split('+');
       if (buy(() => R.cross(state, crop, a, b, now()), R.crossCost(crop))) births.push({ id: crop, variety: button.dataset.cross });
       showBirth();
@@ -345,25 +353,29 @@
     return ok;
   }
 
-  const seeds = ['cuidar', ...R.CROPS.map((c) => c.id)].map((id) => {
+  function pickSeed(id) {
+    if (stopped) return;
+    if (id === 'cuidar' || state.crops[id]) tool = id;
+    else if (R.nextCrop(state).id !== id) toast(`Libere ${R.nextCrop(state).name.toLowerCase()} primeiro`);
+    else if (buy(() => R.buyCrop(state, id), R.CROP[id].unlock)) {
+      tool = id;
+      toast(`${R.CROP[id].name}: plantação liberada`);
+    }
+    draw();
+  }
+  const seeds = ['cuidar', ...R.CROPS.map((c) => c.id)].map((id, i) => {
     const el = document.createElement('button');
     el.type = 'button';
-    el.innerHTML = `${A.icon(id)}<b>${id === 'cuidar' ? 'Cuidar' : R.CROP[id].name}</b><span></span><i class="marca"></i>`;
-    el.addEventListener('click', () => {
-      if (id === 'cuidar') tool = id;
-      else if (state.crops[id]) {
-        tool = id;
-        toast(`${R.varietyName(id, state.seeds[id].use)}: pronto em ${fmtTime(R.timeToGrow(state, id, now()))}`);
-      }
-      else if (R.nextCrop(state).id !== id) toast(`Libere ${R.nextCrop(state).name.toLowerCase()} primeiro`);
-      else if (buy(() => R.buyCrop(state, id), R.CROP[id].unlock)) {
-        tool = id;
-        toast(`${R.CROP[id].name}: plantação liberada`);
-      }
-      draw();
-    });
+    el.innerHTML = `${A.icon(id)}<span></span><i class="marca"></i><kbd aria-hidden="true">${i + 1}</kbd>`;
+    el.addEventListener('click', () => pickSeed(id));
     $('sementes').append(el);
-    return { id, el, info: el.querySelector('span'), mark: el.lastElementChild };
+    return { id, el, info: el.querySelector('span'), mark: el.querySelector('.marca') };
+  });
+  // No computador, as teclas de 1 a 7 escolhem a semente.
+  addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input') || document.querySelector('dialog[open]') || document.body.dataset.view !== 'fazenda') return;
+    const seed = /^[1-7]$/.test(e.key) && seeds[e.key - 1];
+    if (seed) pickSeed(seed.id);
   });
 
   function drawSeeds() {
@@ -372,24 +384,25 @@
       const crop = R.CROP[id];
       const open = !crop || state.crops[id];
       const affordable = !open && next.id === id && state.coins >= crop.unlock;
-      setClass(el, `semente${open ? '' : ' fechada'}${affordable ? ' pode' : ''}`);
+      setClass(el, `semente casa${open ? '' : ' fechada'}${affordable ? ' pode' : ''}`);
       el.setAttribute('aria-pressed', String(tool === id));
-      const text = !crop ? 'e regar' : !open ? fmt(crop.unlock) : crop.seed ? fmt(crop.seed) : 'grátis';
-      setText(info, text);
-      if (crop) html(mark, R.traits(state.seeds[id].use).map(A.icon).join(''));
+      setText(info, !crop ? 'cuidar' : !open ? fmt(crop.unlock) : crop.seed ? fmt(crop.seed) : 'grátis');
+      if (crop) html(mark, open ? R.traits(state.seeds[id].use).map(A.icon).join('') : affordable ? '' : A.icon('cadeado'));
       const label = !crop ? 'Cuidar: colher, regar e replantar o mesmo'
-        : open ? `${crop.name}: semente ${crop.seed ? `${fmt(crop.seed)} moedas` : 'grátis'}, pronto em ${fmtTime(R.timeToGrow(state, id, now()))}`
+        : open ? `${R.varietyName(id, state.seeds[id].use)}: semente ${crop.seed ? `${fmt(crop.seed)} moedas` : 'grátis'}, pronta em ${fmtTime(R.timeToGrow(state, id, now()))}`
           : `Liberar ${crop.name.toLowerCase()} por ${fmt(crop.unlock)} moedas`;
       if (el.title !== label) { el.title = label; el.setAttribute('aria-label', label); }
     }
+    html($('legenda'), tool === 'cuidar' ? '<b>Cuidar</b> <span>colhe, rega e replanta</span>'
+      : `<b>${R.varietyName(tool, state.seeds[tool].use)}</b> <span>pronta em ${fmtTime(R.timeToGrow(state, tool, now()))}</span>`);
   }
 
   // ---- feira ----
   const stalls = R.CROPS.map((crop) => {
     const el = document.createElement('article');
-    el.className = 'placa';
-    el.innerHTML = `${A.icon(crop.id)}<div><h3>${crop.name}</h3><div class="preco"><strong></strong><span></span></div><p></p></div>
-      <div class="vender"><button type="button" class="botao"></button></div>`;
+    el.className = 'ficha oferta';
+    el.innerHTML = `${A.icon(crop.id)}<div><h3>${crop.name}</h3><p></p></div><div class="preco"><strong></strong><span></span></div>
+      <button type="button" class="botao"></button>`;
     const button = el.querySelector('button');
     button.addEventListener('click', () => sellAll([crop.id]));
     return { crop, el, price: el.querySelector('strong'), trend: el.querySelector('.preco span'), info: el.querySelector('p'), button };
@@ -398,7 +411,7 @@
   sellEverything.type = 'button';
   sellEverything.className = 'botao tudo';
   sellEverything.addEventListener('click', () => sellAll(R.CROPS.map((c) => c.id)));
-  $('feira').append(sellEverything, ...stalls.map((s) => s.el));
+  $('feira').append(...stalls.map((s) => s.el), sellEverything);
 
   function sellAll(ids) {
     if (stopped) return;
@@ -415,9 +428,15 @@
   function drawMarket(t) {
     let sum = 0;
     for (const { crop, el, price, trend, info, button } of stalls) {
-      el.hidden = !state.crops[crop.id];
-      el.style.display = el.hidden ? 'none' : '';
-      if (el.hidden) continue;
+      const open = !!state.crops[crop.id];
+      el.classList.toggle('fechada', !open);
+      button.hidden = !open;
+      if (!open) {
+        setText(price, '');
+        setText(trend, '');
+        setText(info, `Libere por ${fmt(crop.unlock)} moedas`);
+        continue;
+      }
       const n = state.barn[crop.id];
       const { coins } = R.quote(state, crop.id, n, t);
       sum += coins;
@@ -426,26 +445,27 @@
       // Com a procura baixa o preço está se recuperando, qualquer que seja a maré.
       const up = demand < 0.9 || R.rising(crop.id, t);
       setClass(trend, up ? 'sobe' : 'desce');
-      setText(trend, up ? '▲ subindo' : '▼ caindo');
-      setText(info, demand < 0.9 ? 'Procura baixa agora' : n ? `${fmt(n)} no celeiro` : 'Nenhuma no celeiro');
+      setText(trend, up ? 'subindo' : 'caindo');
+      setText(info, demand < 0.9 ? 'procura baixa' : plural(n, 'caixa', 'caixas'));
       button.disabled = !n;
-      html(button, n ? `Vender ${fmt(n)}<br>+${fmt(coins)}` : 'Sem caixas');
+      html(button, n ? `${coin()}${fmt(coins)}` : 'Vender');
+      button.setAttribute('aria-label', n ? `Vender ${fmt(n)} ${crop.name.toLowerCase()} por ${fmt(coins)} moedas` : `Nada de ${crop.name.toLowerCase()} para vender`);
     }
     sellEverything.disabled = !sum;
-    html(sellEverything, sum ? `Vender tudo ${coin()}${fmt(sum)}` : 'Colha para ter o que vender');
+    html(sellEverything, sum ? `Vender tudo por ${coin()}${fmt(sum)}` : 'Colha para ter o que vender');
   }
 
   // ---- melhorias ----
   const EFFECT = {
-    caminhao: (s) => (s.up.caminhao ? `Celeiro cheio? Vende o que sobra por ${pctOf(R.truckRate(s))} do preço` : 'Vende o que não couber no celeiro, por 50% do preço'),
-    celeiro: (s) => `Guarda ${R.capacity(s)} caixas. Próximo nível: ${R.capacity(s) + 15}`,
-    adubo: (s) => (s.up.adubo ? `Plantas crescem ${pctOf(0.12 * s.up.adubo)} mais rápido` : 'Novas plantas crescem 12% mais rápido'),
-    selecao: (s) => (s.up.selecao ? `Tudo vale ${pctOf(R.quality(s) - 1)} a mais` : 'Tudo o que você vende vale 15% a mais'),
+    caminhao: (s) => `Vende o que não couber, por ${s.up.caminhao ? pctOf(R.truckRate(s)) : '50%'} do preço`,
+    celeiro: (s) => `Guarda ${R.capacity(s)} caixas. Depois: ${R.capacity(s) + 15}`,
+    adubo: (s) => `Plantas crescem ${pctOf(0.12 * (s.up.adubo || 1))} mais rápido`,
+    selecao: (s) => `Tudo vale ${s.up.selecao ? pctOf(R.quality(s) - 1) : '15%'} a mais`,
   };
   const upgrades = R.UPGRADES.filter((u) => u.id !== 'ajudante').map((u) => {
     const el = document.createElement('article');
-    el.className = 'placa melhoria';
-    el.innerHTML = `${A.icon(u.id)}<div><h3>${u.name}</h3><p></p><p><b></b></p></div><button type="button" class="botao"></button>`;
+    el.className = 'ficha melhoria';
+    el.innerHTML = `${A.icon(u.id)}<div><h3>${u.name}</h3><b></b><p></p></div><button type="button" class="botao"></button>`;
     const button = el.querySelector('button');
     button.addEventListener('click', () => buy(() => R.buyUpgrade(state, u.id, now()), R.upgradeCost(state, u.id)));
     $('melhorias').append(el);
@@ -467,29 +487,41 @@
 
   // ---- equipe ----
   const TASK_NAME = { lavoura: 'Lavoura', rega: 'Rega', feira: 'Feira' };
+  const TASK_ICON = { lavoura: 'milho', rega: 'cuidar', feira: 'feira' };
+  const TASK_TEXT = { lavoura: 'Colhe e replanta.', rega: 'Acelera o que demora mais.', feira: 'Vende o que rende mais.' };
+  let person = '';
 
   function drawTeam(t) {
     if (document.body.dataset.view !== 'equipe') return;
     const { weather } = sky(t);
-    const tastes = (m) => `<p class="gostos"><span>Gosta ${A.icon(m.likes)}</span><span>Detesta ${A.icon(m.hates)}</span></p>`;
-    const crew = state.helpers.map((h) => {
-      const m = R.MEMBER[h.id];
-      const speed = R.helperSpeed(state, h, t);
-      const mood = weather.id === m.likes ? 'Rende mais com este tempo' : weather.id === m.hates ? 'Rende menos com este tempo' : 'No ritmo normal';
-      return `<article class="placa pacote pessoa" data-id="${m.id}">${A.face(m.id)}<div><h3>${m.name}</h3>${tastes(m)}<p>${mood}: <b>${speed.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}x</b></p></div>
-        <div class="tarefas" role="group" aria-label="Tarefa de ${m.name}">${R.TASKS.map((task) => `<button type="button" data-k="${m.id}:${task}" data-task="${task}" aria-pressed="${h.task === task}">${TASK_NAME[task]}${m.good === task ? A.icon('estrela') : ''}</button>`).join('')}</div></article>`;
+    const helperOf = (id) => state.helpers.find((h) => h.id === id);
+    if (!person) person = (state.helpers[0] || R.TEAM[0]).id;
+    $('banca-nota').textContent = `${state.helpers.length} de ${R.TEAM.length}`;
+    const crowd = R.TEAM.map((m) => {
+      const h = helperOf(m.id);
+      return `<button type="button" class="casa pessoa-casa${h ? '' : ' fora'}" data-k="ver:${m.id}" data-see="${m.id}" aria-pressed="${person === m.id}" aria-label="${m.name}, ${h ? TASK_NAME[h.task].toLowerCase() : 'para contratar'}">${A.face(m.id)}<b>${m.name}</b>${h ? `<i class="marca">${A.icon(TASK_ICON[h.task])}</i>` : ''}</button>`;
     }).join('');
+    const m = R.MEMBER[person];
+    const h = helperOf(person);
     const cost = R.upgradeCost(state, 'ajudante');
-    const others = R.candidates(state).map((m) => `<article class="placa melhoria" data-id="${m.id}">${A.face(m.id)}<div><h3>${m.name}</h3>${tastes(m)}<p>Melhor na ${m.good}</p></div>
-      <button type="button" class="botao" data-k="${m.id}:contratar" data-hire="1" ${state.coins < cost ? 'disabled' : ''} aria-label="Contratar ${m.name} por ${fmt(cost)} moedas">${coin()}${fmt(cost)}</button></article>`).join('');
-    const nobody = state.helpers.length && !state.helpers.some((h) => h.task === 'lavoura');
-    htmlKeepingFocus($('equipe'), `<div class="resumo"><p>${nobody ? '<b>Ninguém está na lavoura, então só você colhe.</b> ' : ''}A lavoura colhe e replanta, a rega acelera o que demora mais e a feira vende o que rende mais. A estrela marca a tarefa em que a pessoa é melhor.</p></div>
-      ${crew}${others ? `<div class="resumo"><h2>Para contratar</h2></div>${others}` : ''}`);
+    const mood = !h ? `É melhor na ${m.good}.` : `${weather.id === m.likes ? 'Está feliz com este tempo' : weather.id === m.hates ? 'Não gosta deste tempo' : 'No ritmo normal'}: <b>${R.helperSpeed(state, h, t).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}x</b>`;
+    const nobody = state.helpers.length && !state.helpers.some((x) => x.task === 'lavoura');
+    htmlKeepingFocus($('equipe'), `<div class="turma">${crowd}</div>
+      <article class="ficha detalhe pessoa-ficha"><div class="vaso retrato-pessoa">${A.face(m.id)}</div><div><h3>${m.name}</h3>
+        <p class="gostos"><span>Gosta ${A.icon(m.likes)}</span><span>Detesta ${A.icon(m.hates)}</span></p><p>${mood}</p></div>
+      ${h ? `<div class="tarefas" role="group" aria-label="Tarefa de ${m.name}">${R.TASKS.map((task) => `<button type="button" class="casa" data-k="${m.id}:${task}" data-task="${task}" aria-pressed="${h.task === task}">${A.icon(TASK_ICON[task])}<b>${TASK_NAME[task]}</b>${m.good === task ? `<i class="marca">${A.icon('estrela')}</i>` : ''}</button>`).join('')}</div>
+        <p class="dica">${nobody ? 'Ninguém está na lavoura, então só você colhe.' : `${TASK_TEXT[h.task]} A estrela marca o que ${m.name} faz melhor.`}</p>`
+    : `<button type="button" class="botao contratar" data-k="${m.id}:contratar" data-hire="1" ${state.coins < cost ? 'disabled' : ''}>Contratar por ${coin()}${fmt(cost)}</button>`}</article>`);
   }
   $('equipe').addEventListener('click', (e) => {
     const button = e.target.closest('button');
     if (!button || stopped) return;
-    const { id } = button.closest('article').dataset;
+    if (button.dataset.see) {
+      person = button.dataset.see;
+      draw();
+      return;
+    }
+    const id = person;
     if (button.dataset.hire) {
       if (buy(() => R.hire(state, id, now()), R.upgradeCost(state, 'ajudante'))) toast(`${R.MEMBER[id].name} entrou na equipe`);
       return;
@@ -534,7 +566,8 @@
   function show(name) {
     document.body.dataset.view = name;
     $('banca-titulo').textContent = VIEWS[name];
-    for (const b of $('abas').children) b.setAttribute('aria-expanded', String(b.dataset.go === name));
+    $('banca-nota').textContent = '';
+    for (const b of $('marcadores').children) b.setAttribute('aria-pressed', String(b.dataset.go === name));
     if (name !== 'fazenda') document.querySelector('.rolagem').scrollTop = 0;
   }
   function closeView() {
@@ -545,11 +578,16 @@
   $('abas').addEventListener('click', (e) => {
     const button = e.target.closest('button');
     if (!button) return;
-    if (document.body.dataset.view === button.dataset.go) return closeView();
     opener = button;
     show(button.dataset.go);
     draw();
     $('fechar').focus({ preventScroll: true });
+  });
+  $('marcadores').addEventListener('click', (e) => {
+    const button = e.target.closest('button');
+    if (!button) return;
+    show(button.dataset.go);
+    draw();
   });
   $('fechar').addEventListener('click', closeView);
   $('veu').addEventListener('click', closeView);
@@ -669,6 +707,8 @@
     births.length = 0;
     lastSpell = 0;
     tool = 'alface';
+    bookCrop = 'alface';
+    person = '';
     save();
     $('menu').close();
     show('fazenda');
