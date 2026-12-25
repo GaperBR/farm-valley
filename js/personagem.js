@@ -89,7 +89,7 @@
   function rampa(cor) {
     if (!rampas.has(cor)) {
       const [r, , b] = partes(cor); const luz = b > r + 24 ? '#a4e2ff' : '#ffe89a'; const macio = CABELOS_COR.includes(cor) ? 0.6 : 1; // cabelo brilha menos que pano
-      rampas.set(cor, [mistura(cor, '#2a0f3c', 0.52), mistura(cor, '#4a1850', 0.27), cor, mistura(cor, luz, 0.32 * macio), mistura(cor, '#fffbe6', 0.6 * macio), mistura(cor, '#160a20', 0.82)]);
+      rampas.set(cor, [mistura(cor, '#2a0f3c', 0.52), mistura(cor, '#4a1850', 0.27), cor, mistura(cor, luz, 0.32 * macio), mistura(cor, '#fffbe6', 0.6 * macio), mistura(cor, '#2b1433', 0.84)]);
     }
     return rampas.get(cor);
   }
