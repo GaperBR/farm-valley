@@ -233,7 +233,7 @@
   };
 
   // Desenho completo. lado: 'frente', 'costas' ou 'lado' (olhando para a direita).
-  function desenhar(aparencia, { lado = 'frente', mao = '', caixa = false, busto = false } = {}) {
+  function desenhar(aparencia, { lado = 'frente', mao = '', caixa = false, busto = false, pose = null } = {}) {
     const a = limpar(aparencia);
     const pele = PELES[a.pele];
     const sombraPele = tom(pele, -0.14);
@@ -243,8 +243,11 @@
     const costas = lado === 'costas';
     const bota = '#6b3d1f';
 
-    const perna = (x, cls) => `<g class="perna ${cls}">${p(`M${x} 62H${x + 8}V75H${x}Z`, r.calca && !r.bermuda ? r.calca : sombraPele)}${r.bermuda ? p(`M${x - 0.6} 62H${x + 8.6}V69.5H${x - 0.6}Z`, r.calca) : ''}${p(perfil ? `M${x - 0.6} 72H${x + 8.4}V75C${x + 12} 75.4 ${x + 12.4} 80 ${x + 11.6} 80H${x - 0.6}Z` : `M${x - 0.8} 72H${x + 8.8}V77.4Q${x + 8.8} 80 ${x + 6} 80H${x + 2}Q${x - 0.8} 80 ${x - 0.8} 77.4Z`, bota)}</g>`;
-    const braco = (x, cls, objeto = '') => `<g class="braco ${cls}" style="transform-origin:${x}px 47px">${risco(`M${x} 47V${r.curta ? 51 : 57}`, tom(r.manga, cls === 'tras' ? -0.25 : -0.08), 7.4)}${r.curta ? risco(`M${x} 54V58`, pele, 5.6) : ''}${bola(x, 61, 3.8, pele)}${objeto ? `<g transform="translate(${x} 61)">${objeto}</g>` : ''}</g>`;
+    // Na fazenda, a pose vem pronta em graus; na página, quem mexe é o CSS.
+    const gira = (g, x, y) => (g ? ` transform="rotate(${g} ${x} ${y})"` : '');
+    const passo = pose?.passo || 0;
+    const perna = (x, cls) => `<g class="perna ${cls}"${gira((cls === 'e' ? 1 : -1) * passo * (perfil ? 1 : 0.35), x + 4, 62)}>${p(`M${x} 62H${x + 8}V75H${x}Z`, r.calca && !r.bermuda ? r.calca : sombraPele)}${r.bermuda ? p(`M${x - 0.6} 62H${x + 8.6}V69.5H${x - 0.6}Z`, r.calca) : ''}${p(perfil ? `M${x - 0.6} 72H${x + 8.4}V75C${x + 12} 75.4 ${x + 12.4} 80 ${x + 11.6} 80H${x - 0.6}Z` : `M${x - 0.8} 72H${x + 8.8}V77.4Q${x + 8.8} 80 ${x + 6} 80H${x + 2}Q${x - 0.8} 80 ${x - 0.8} 77.4Z`, bota)}</g>`;
+    const braco = (x, cls, objeto = '') => `<g class="braco ${cls}" style="transform-origin:${x}px 47px"${gira(cls === 'd' && pose?.braco ? pose.braco : caixa && pose ? 180 : (cls === 'd' ? 1 : -1) * passo * (perfil ? 0.8 : 0.25), x, 47)}>${risco(`M${x} 47V${r.curta ? 51 : 57}`, tom(r.manga, cls === 'tras' ? -0.25 : -0.08), 7.4)}${r.curta ? risco(`M${x} 54V58`, pele, 5.6) : ''}${bola(x, 61, 3.8, pele)}${objeto ? `<g transform="translate(${x} 61)">${objeto}</g>` : ''}</g>`;
 
     const cabeca = perfil
       ? p('M14 28C14 12 44 11 44 27C44.4 29.6 47.6 31.6 47 33.6C46.6 35 45 35 45 36C45 43 38 47 30 46.5C20 46 14 40 14 28Z', pele) + bola(22.5, 32.5, 3.6, sombraPele, 4.4)
@@ -255,9 +258,9 @@
     const bracos = perfil ? braco(30, 'd', objeto) : braco(16.6, 'e') + braco(43.4, 'd', objeto);
     const carga = caixa ? `<g class="carga" transform="translate(12 -20)">${p('M0 6H36V25H0Z', '#c48a45')}${risco('M0 12H36M0 18.6H36', '#8f5f2a', 1.6)}${p('M0 6H5V25H0ZM31 6H36V25H31Z', '#a8713c')}${bola(9, 4, 5, '#e0342b')}${bola(19, 3, 5.6, '#ffc928')}${bola(28, 4, 4.8, '#6dbb45')}</g>` : '';
 
-    return `<svg class="${busto ? 'icone' : 'pessoa'}" viewBox="${busto ? '0 -4 60 60' : '0 0 60 84'}" aria-hidden="true" focusable="false">${r.defs ? `<defs>${r.defs}</defs>` : ''}
-      <ellipse cx="30" cy="80" rx="16" ry="3.8" fill="#10240d" opacity=".28"/>
-      <g class="corpo">${costas ? '' : h.tras}${perfil ? braco(30, 'tras') : ''}${pernas}${r.tronco}${costas ? h.tras : ''}${bracos}
+    return `<svg class="${busto ? 'icone' : 'pessoa'}" viewBox="${pose ? '-14 -30 90 118' : busto ? '0 -4 60 60' : '0 0 60 84'}"${pose ? ' xmlns="http://www.w3.org/2000/svg" width="270" height="354"' : ''} aria-hidden="true" focusable="false">${r.defs ? `<defs>${r.defs}</defs>` : ''}
+      ${pose ? '' : '<ellipse cx="30" cy="80" rx="16" ry="3.8" fill="#10240d" opacity=".28"/>'}
+      <g class="corpo"${pose ? ` transform="translate(0 ${pose.pulo || 0}) rotate(${pose.inclina || 0} 30 80)"` : ''}>${costas ? '' : h.tras}${perfil ? braco(30, 'tras') : ''}${pernas}${r.tronco}${costas ? h.tras : ''}${bracos}
       <g class="cabeca">${h.atrasCabeca || ''}${cabeca}${rosto(a, pele, lado)}${h.frente}${chapeu(a, lado)}</g>${carga}</g></svg>`;
   }
 

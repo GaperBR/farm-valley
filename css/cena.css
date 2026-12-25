@@ -1,44 +1,21 @@
 /* A fazenda vista de cima, as pessoas, a historinha e a criação do fazendeiro. */
 
-/* ---- cores que mudam com a estação ---- */
-body { --trilha: #dcb878; --trilha2: #c79c5a; --copa1: #2f7a36; --copa2: #479a3f; --copa3: #76bf4f; --ipe1: #d99a00; --ipe2: #ffc928; --ipe3: #ffe169; }
-[data-estacao=verao] { --trilha: #e3c27f; --trilha2: #cda560; --copa1: #3a7a24; --copa2: #5a9a2c; --copa3: #8fc23f; --ipe1: #3a7a24; --ipe2: #6aa634; --ipe3: #a5cf52; }
-[data-estacao=outono] { --trilha: #dba968; --trilha2: #bf8a49; --copa1: #a8441b; --copa2: #d56a22; --copa3: #f29a3a; --ipe1: #b98013; --ipe2: #dba52a; --ipe3: #f2cb5c; }
-[data-estacao=inverno] { --trilha: #d9cdb8; --trilha2: #bfb19a; --copa1: #4f7f78; --copa2: #7ba8a0; --copa3: #e8f4f2; --ipe1: #b0578c; --ipe2: #dd86b4; --ipe3: #ffc4de; --pinho: #5b9484; }
-[data-estacao=inverno] .florzinha { display: none; }
+/* ---- fazenda em canvas ---- */
+.fazenda { padding: 0; background: #86b93a; }
+.campo { position: absolute; inset: 0; display: block; max-width: none; width: 100%; height: 100%; overflow: hidden; }
+.mundo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; }
+.mundo:active { cursor: grabbing; }
+.letreiros { position: absolute; inset: 0; pointer-events: none; }
+.letreiros .voo { top: auto; }
+/* a chuva, a neve e a luz já são pintadas na cena */
+.fazenda .clima { display: none; }
 
-/* ---- terreno ---- */
-.terreno, .gente, .luz { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.terreno { z-index: 0; }
-.cena { position: relative; z-index: 0; display: grid; padding-top: clamp(72px, 20%, 128px); }
-.gente { z-index: 1; overflow: hidden; }
-.clima { z-index: 1; }
-.luz { z-index: 1; mix-blend-mode: multiply; transition: background-color 2s; }
-[data-hora=manha] .luz { background: #ffe6cf; }
-[data-hora=tarde] .luz { background: linear-gradient(#ffe0b0, #ffd0a0); }
-[data-hora=noite] .luz { background: #8d9ad0; }
-[data-hora=noite], [data-hora=tarde] { --janela: #ffd76a; }
-.fumaca { animation: fumaca 4s ease-in-out infinite; transform-origin: 38px -130px; }
-@keyframes fumaca { 0%, 100% { transform: skewX(0deg); } 50% { transform: skewX(-9deg) translateY(-3px); } }
-
-.campo { position: relative; gap: 10px; }
-.canteiro.capim { background: none; }
-.canteiro.capim::before { content: none; }
-.canteiro.terra::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 7px 9px -4px rgb(0 0 0 / .4); pointer-events: none; }
-.planta { filter: drop-shadow(0 2px 0 rgb(30 10 5 / .35)); }
-.canteiro .planta { inset: -9% 2% 10%; width: 96%; height: 99%; }
-
-/* ---- gente ---- */
-.ator { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }
-.ator svg { position: absolute; overflow: visible; }
-.ator .pessoa { height: var(--altura); width: calc(var(--altura) * .714); left: calc(var(--altura) * -.357); bottom: calc(var(--altura) * -.048); }
-.ator .bicho { width: calc(var(--altura) * .6); left: calc(var(--altura) * -.3); bottom: calc(var(--altura) * -.04); }
-.ator.galinha .bicho { width: calc(var(--altura) * .3); left: calc(var(--altura) * -.15); }
+/* ---- pessoas na historinha e na criação ---- */
 .pessoa, .abertura svg { overflow: visible; }
 .perna { transform-box: fill-box; transform-origin: 50% 0; }
 .corpo { transform-origin: 30px 80px; }
 .cabeca { transform-origin: 30px 46px; }
-.ator:not(.andando) .corpo, .respira .corpo { animation: respirar 2.6s ease-in-out infinite; }
+.respira .corpo { animation: respirar 2.6s ease-in-out infinite; }
 .olho { transform-box: fill-box; transform-origin: center; animation: piscar 4.6s infinite; }
 @keyframes respirar { 50% { transform: scaleY(1.018); } }
 @keyframes piscar { 0%, 95%, 100% { transform: none; } 97.5% { transform: scaleY(.1); } }
@@ -49,18 +26,11 @@ body { --trilha: #dcb878; --trilha2: #c79c5a; --copa1: #2f7a36; --copa2: #479a3f
 .andando .braco.tras, .andando .braco.e { animation-delay: 0s; }
 @keyframes passo { 0%, 100% { transform: rotate(24deg); } 50% { transform: rotate(-24deg); } }
 @keyframes balancar { to { transform: translateY(-1.6px); } }
-.cachorro.andando .perna, .galinha.andando .perna { animation-duration: .26s; }
-.cachorro .rabo { transform-origin: 9px 22px; animation: abanar .3s ease-in-out infinite alternate; }
-@keyframes abanar { to { transform: rotate(18deg); } }
-.galinha.bicando .cabeca { transform-origin: 17px 15px; animation: bicar .5s ease-in-out infinite alternate; }
-@keyframes bicar { 40% { transform: none; } to { transform: rotate(62deg); } }
 .mexendo .braco.d { animation: mexer .3s ease-in-out infinite alternate; }
 .mexendo .corpo { transform: rotate(6deg); animation: none; }
 @keyframes mexer { from { transform: rotate(-78deg); } to { transform: rotate(-22deg); } }
 .regando .braco.d { animation: regar .5s ease-in-out infinite alternate; }
 @keyframes regar { from { transform: rotate(-48deg); } to { transform: rotate(-34deg); } }
-.regando::after { content: ''; position: absolute; left: calc(var(--altura) * .3); bottom: 0; width: calc(var(--altura) * .26); height: calc(var(--altura) * .34); background: radial-gradient(circle, #9fdcff 0 1.6px, transparent 2px) 0 0 / 7px 9px; animation: gotas .3s linear infinite; }
-@keyframes gotas { to { background-position: 0 9px; } }
 .carregando .braco { transform: rotate(180deg); animation: none !important; }
 
 /* ---- historinha ---- */
@@ -70,15 +40,16 @@ body { --trilha: #dcb878; --trilha2: #c79c5a; --copa1: #2f7a36; --copa2: #479a3f
 @keyframes surgir { from { opacity: 0; } }
 @keyframes aproximar { from { transform: scale(1.09); } }
 .narracao {
-  position: absolute; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); translate: -50% 0; width: min(620px, calc(100vw - 28px));
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 16px; padding: 16px 16px 16px 20px; border-radius: 16px; background: #fffaf0; box-shadow: 0 5px 0 rgb(0 0 0 / .35);
+  position: absolute; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); translate: -50% 0; width: min(640px, calc(100vw - 24px));
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 16px; padding: 13px 14px 16px 18px; border: 3px solid var(--contorno); border-radius: 18px;
+  background: var(--papel); box-shadow: inset 0 0 0 3px #d9a765, 0 6px 0 rgb(40 20 8 / .5);
 }
 .narracao p { font: 600 1.18rem/1.35 var(--placar); text-wrap: pretty; min-height: 2.7em; display: grid; align-content: center; }
 .narracao small { display: block; font: 700 .95rem/1.3 Atkinson, sans-serif; color: var(--urucum); }
-.pular { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); min-height: 44px; padding: 0 16px; border-radius: 10px; background: rgb(20 12 8 / .72); color: #fff; font-weight: 700; }
+.pular { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); min-height: 44px; padding: 0 16px; border-radius: 10px; background: rgb(40 20 8 / .78); color: #fff; font-weight: 700; }
 .titulo { position: absolute; inset: 0; display: grid; justify-items: center; align-content: space-between; padding: max(9vh, 30px) 20px max(8vh, 28px); }
-.titulo strong { font: 900 clamp(3.4rem, 15vw, 7.2rem)/.84 var(--placar); text-align: center; color: #ffd42e; -webkit-text-stroke: .16em #14532f; paint-order: stroke fill; text-shadow: 0 .09em 0 #0a3019; }
-.titulo .botao { min-width: 220px; min-height: 58px; font: 800 1.35rem/1 var(--placar); background: var(--urucum); box-shadow: 0 5px 0 #7d1712; border-radius: 16px; }
+.titulo strong { font: 900 clamp(3.4rem, 15vw, 7.2rem)/.84 var(--placar); text-align: center; color: #ffd42e; -webkit-text-stroke: .16em #5b2a10; paint-order: stroke fill; text-shadow: 0 .09em 0 #351506; }
+.titulo .botao { min-width: 220px; min-height: 58px; font: 800 1.45rem/1 var(--placar); border-width: 3px; border-radius: 18px; }
 
 .nuvens { animation: nuvens 40s linear infinite alternate; }
 @keyframes nuvens { to { transform: translateX(-160px); } }
@@ -98,20 +69,23 @@ body { --trilha: #dcb878; --trilha2: #c79c5a; --copa1: #2f7a36; --copa2: #479a3f
 @keyframes brilho { to { opacity: .45; transform: scale(1.12); } }
 
 /* ---- criação do fazendeiro ---- */
-.criador { position: absolute; inset: 0; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); background: #fffaf0; animation: surgir .5s; }
-.palco { position: relative; display: grid; justify-items: center; align-items: end; height: clamp(190px, 33dvh, 330px); overflow: hidden; background: linear-gradient(#a9dcf4 0 62%, #7fb644 62%); }
+.criador { position: absolute; inset: 0; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); background: var(--papel); animation: surgir .5s; }
+.palco { position: relative; display: grid; justify-items: center; align-items: end; height: clamp(190px, 33dvh, 330px); overflow: hidden; background: #86b93a; border-bottom: 4px solid var(--contorno); }
 .palco > svg:first-child { position: absolute; inset: 0; width: 100%; height: 100%; }
-.palco .pessoa { position: relative; height: calc(100% - 34px); margin-bottom: 14px; }
-.palco .girar { position: absolute; bottom: 16px; width: 52px; height: 52px; border-radius: 50%; background: #fff; box-shadow: 0 3px 0 rgb(0 0 0 / .25); display: grid; place-items: center; }
+.modelo-vivo { position: absolute; inset: 0; }
+.palco .pessoa { position: absolute; left: 50%; bottom: 8px; translate: -50% 0; filter: drop-shadow(1.5px 0 0 #3b2212) drop-shadow(-1.5px 0 0 #3b2212) drop-shadow(0 1.5px 0 #3b2212) drop-shadow(0 -1.5px 0 #3b2212); width: auto; height: calc(100% - 22px); }
+.palco .pessoa > ellipse:first-of-type { display: none; }
+.palco .girar { border: 3px solid var(--contorno); color: #fff; position: absolute; bottom: 16px; width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(#f2b23c, #d9822a); box-shadow: var(--relevo); display: grid; place-items: center; }
 .girar.esq { left: calc(50% - 150px); }
 .girar.dir { right: calc(50% - 150px); }
 .girar svg { width: 26px; }
-.sorte { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 12px; min-height: 44px; padding: 0 14px; border-radius: 10px; background: #fff; font-weight: 700; box-shadow: 0 3px 0 rgb(0 0 0 / .2); }
+.sorte { border: 3px solid var(--contorno); color: #fff; position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 12px; min-height: 44px; padding: 0 14px; border-radius: 13px; background: linear-gradient(#f2b23c, #d9822a); font: 700 1.05rem/1 var(--placar); text-shadow: 0 1px 0 var(--contorno), 0 0 3px var(--contorno); box-shadow: var(--relevo); }
 .opcoes-criador { overflow-y: auto; overscroll-behavior: contain; padding: 16px 16px 24px; display: grid; gap: 18px; align-content: start; }
+.opcoes-criador h2:focus { outline: none; box-shadow: none; }
 .opcoes-criador h2 { font: 800 1.45rem/1.15 var(--placar); margin: 0; }
 .nomes { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
 .nomes label { display: grid; gap: 4px; font-weight: 700; }
-.nomes input { font: 700 1.15rem/1.2 var(--placar); color: inherit; min-height: 48px; width: 100%; padding: 4px 14px; border: 2px solid #b9a88e; border-radius: 11px; background: #fff; }
+.nomes input { font: 700 1.15rem/1.2 var(--placar); color: inherit; min-height: 48px; width: 100%; padding: 4px 14px; border: 2px solid var(--contorno); border-radius: 11px; background: #fff; }
 .nomes input:focus-visible { outline: 3px solid var(--mata); outline-offset: 1px; box-shadow: none; }
 .nomes .erro { border-color: var(--urucum); }
 .nomes span { color: #a81c14; min-height: 1.3em; font-size: 15px; }
@@ -120,33 +94,20 @@ body { --trilha: #dcb878; --trilha2: #c79c5a; --copa1: #2f7a36; --copa2: #479a3f
 .grupo div { display: flex; flex-wrap: wrap; gap: 8px; }
 .grupo button { border-radius: 12px; }
 .tinta { width: 44px; height: 44px; box-shadow: inset 0 0 0 2px rgb(36 21 13 / .25); }
-.grupo .tinta[aria-pressed=true], .grupo .modelo[aria-pressed=true] { box-shadow: 0 0 0 3px #fffaf0, 0 0 0 6px var(--tinta); }
-.modelo { width: 78px; padding: 6px 2px 5px; background: #efe5d0; display: grid; justify-items: center; align-content: start; gap: 2px; font-size: 13px; line-height: 1.15; overflow: hidden; }
-.modelo svg { width: 60px; height: 60px; }
+.grupo .tinta[aria-pressed=true], .grupo .modelo[aria-pressed=true] { box-shadow: 0 0 0 2px var(--papel), 0 0 0 5px var(--contorno); }
+.modelo { width: 78px; padding: 6px 2px 5px; background: #f3d9a3; box-shadow: inset 0 0 0 2px #c08a4c; display: grid; justify-items: center; align-content: start; gap: 2px; font-size: 13px; line-height: 1.15; overflow: hidden; }
+.modelo i { display: block; width: 62px; height: 62px; }
+.modelo svg { width: 100%; height: 100%; display: block; overflow: hidden; }
 .modelo[aria-pressed=true] { background: var(--placa); }
-.pronto-criador { padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); display: flex; gap: 10px; background: #fffaf0; border-top: 2px solid #efe5d0; }
-.pronto-criador .botao { flex: 1; min-height: 52px; font: 800 1.15rem/1.1 var(--placar); background: var(--mata); }
-.pronto-criador .claro { flex: 0 1 auto; background: #eee7d8; }
+.pronto-criador { padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); display: flex; gap: 10px; background: var(--papel); border-top: 3px solid var(--contorno); }
+.pronto-criador .botao { flex: 1; min-height: 52px; font: 800 1.2rem/1.1 var(--placar); }
+.pronto-criador .claro { flex: 0 1 auto; }
 
-@media (max-width: 420px) {
-  .campo { gap: 9px; }
-}
-@media (min-width: 640px) and (max-width: 999px) and (orientation: landscape), (min-width: 1000px) {
-  .cena { padding-top: clamp(80px, 23%, 172px); }
-}
-@media (min-width: 1000px) {
-  .campo { gap: 14px; max-width: min(1000px, calc(100% - 190px)); }
-  .cena { padding-bottom: 6px; }
-}
-@media (min-width: 560px) and (max-width: 999px) and (max-height: 480px) {
-  .cena { grid-area: 1 / 1 / 3 / 2; padding-top: 62px; }
-  .campo { gap: 8px; }
-}
-@media (min-width: 760px) and (min-height: 0) {
+@media (min-width: 760px) {
   .criador { grid-template: minmax(0, 1fr) auto / minmax(0, 5fr) minmax(0, 6fr); }
-  .palco { grid-row: 1 / 3; height: auto; }
-  .palco .pessoa { height: min(62%, 460px); margin-bottom: 14%; }
-  .palco .girar { bottom: 7%; }
+  .palco { grid-row: 1 / 3; height: auto; border-bottom: 0; border-right: 4px solid var(--contorno); }
+  .palco .pessoa { height: min(58%, 440px); bottom: 7%; }
+  .palco .girar { bottom: 14%; }
   .opcoes-criador { padding: 26px 28px; }
   .pronto-criador { padding-inline: 28px; }
 }

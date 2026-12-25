@@ -2,9 +2,12 @@
 (function (root) {
   'use strict';
 
-  const C = root.Cenario;
+  const D = root.Pintura;
   const P = root.Personagem;
-  const { p, risco, bola, caixa } = C;
+  const p = (d, cor, resto = '') => `<path d="${d}" fill="${cor}" ${resto}/>`;
+  const risco = (d, cor, w) => `<path d="${d}" fill="none" stroke="${cor}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const bola = (x, y, rx, cor, ry = rx, resto = '') => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${cor}" ${resto}/>`;
+  const caixa = (x, y, w, h, cor, r = 0) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${cor}"/>`;
   const caixaDeDialogo = () => document.getElementById('abertura');
   const escapar = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   const calmo = matchMedia('(prefers-reduced-motion: reduce)');
@@ -16,13 +19,19 @@
   const at = (x, y, k, corpo) => `<g transform="translate(${x} ${y}) scale(${k})">${corpo}</g>`;
   const pessoa = (x, y, k, visual, opcoes = {}, cls = 'respira') => `<g transform="translate(${x} ${y}) scale(${opcoes.vira ? -k : k} ${k})"><g class="${cls}">
     <svg x="-30" y="-80" width="60" height="84" viewBox="0 0 60 84" overflow="visible">${P.desenhar(visual, opcoes)}</svg></g></g>`;
-  const degrade = (id, cores) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${cores.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`;
   const nuvem = (x, y, k, o = 0.9) => at(x, y, k, `<g opacity="${o}">${bola(0, 0, 60, '#fff', 22)}${bola(-26, -14, 30, '#fff', 24)}${bola(14, -22, 38, '#fff', 30)}</g>`);
-  const nuvens = `<g class="nuvens">${nuvem(180, 170, 1.2)}${nuvem(560, 110, 0.9)}${nuvem(820, 230, 1.3)}${nuvem(1080, 150, 1)}</g>`;
-  const morros = (a, b, c) => p('M-60 520C80 400 210 400 340 480C450 380 620 370 740 470C860 390 980 400 1080 500V1010H-60Z', a) + p('M-60 580C120 490 260 520 420 560C600 480 760 510 1080 590V1010H-60Z', b) + p('M-60 660C200 610 520 640 1080 640V1010H-60Z', c);
-  const fileiras = (x, y, n, planta, k = 0.5) => Array.from({ length: n }, (_, i) => at(x + i * 46, y, k, planta)).join('');
-  const terra = (x, y, w, h, cor = '#7c3a24') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="16" fill="${cor}"/>` + Array.from({ length: Math.floor(h / 13) }, (_, i) => risco(`M${x + 12} ${y + 9 + i * 13}H${x + w - 12}`, '#5b2516', 3)).join('');
-  const planta = (id) => `<svg x="-50" y="-92" width="100" height="100" viewBox="0 0 100 100" overflow="visible">${root.Arte.plant(id)}</svg>`;
+  const nuvens = `<g class="nuvens">${nuvem(180, 400, 1.1)}${nuvem(560, 260, 0.9)}${nuvem(820, 410, 1.2)}${nuvem(1080, 330, 1)}</g>`;
+
+  // As peças da fazenda entram na historinha como imagens. Cada uma é convertida uma vez.
+  const enderecos = new WeakMap();
+  const endereco = (tela, tipo) => { if (!enderecos.has(tela)) enderecos.set(tela, tela.toDataURL(tipo, 0.88)); return enderecos.get(tela); };
+  const pecaEm = (feita, x, y, k = 1) => `<image href="${endereco(feita.tela)}" x="${(x + feita.x * k).toFixed(1)}" y="${(y + feita.y * k).toFixed(1)}" width="${(feita.w * k).toFixed(1)}" height="${(feita.h * k).toFixed(1)}"/>`;
+  const fundos = new Map();
+  function fundo(nome, ...pedido) {
+    if (!fundos.has(nome)) fundos.set(nome, D.paisagem(...pedido));
+    return `<image href="${endereco(fundos.get(nome), 'image/jpeg')}" x="-60" y="-60" width="1120" height="1344" preserveAspectRatio="none"/>`;
+  }
+  const cercado = (x, y, n, dir, k = 1.5) => Array.from({ length: n }, (_, i) => pecaEm(D.cerca(dir), x + i * 30 * k, y + i * 15 * k * dir, k)).join('');
 
   const lata = (k = 1) => `<g transform="scale(${k})">${bola(4, 30, 40, '#10240d', 9, 'opacity=".3"')}${p('M-32 -30V26C-32 38 32 38 32 26V-30Z', '#d7372c')}${p('M-32 -12V12C-32 22 32 22 32 12V-12C32 -2 -32 -2 -32 -12Z', '#fff3d6')}${bola(0, -30, 32, '#f0c14f', 10)}${bola(0, -31, 26, '#8c5a31', 7)}
     ${[[-14, -33], [-4, -30], [7, -34], [15, -30], [0, -35]].map(([x, y], i) => bola(x, y, 5, ['#ffc928', '#6b3d1c', '#e8c057', '#3f8a38', '#ff9b45'][i], 3.6)).join('')}${risco('M0 14V3M0 6C-8 6 -10 0 -10 -3C-3 -3 0 1 0 6C0 1 3 -3 10 -3C10 0 8 6 0 6', '#3f8a38', 3)}</g>`;
@@ -30,38 +39,38 @@
   const caminhao = (cor = '#2c8fce') => `<g class="sacode">${bola(70, 4, 104, '#10240d', 9, 'opacity=".25"')}${p('M-30 -62H70V-12H-30Z', '#b97b42')}${risco('M-30 -46H70M-30 -29H70', '#8c5a31', 3)}${p('M70 -84H112C122 -84 128 -66 132 -52L160 -46C166 -44 168 -38 168 -30V-12H70Z', cor)}${p('M80 -76H110C116 -76 120 -64 122 -52H80Z', '#cdeefb')}${caixa(-36, -14, 208, 9, '#4b4a4a', 4)}${bola(164, -30, 6, '#ffe169', 7)}</g>
     ${[4, 130].map((x) => bola(x, -6, 20, '#2a1a12') + bola(x, -6, 9, '#cfc6b8')).join('')}`;
 
-  const VALE_CEU = [[0, '#5fb7e6'], [0.55, '#cfeefa']];
-  const cenario = (ceu, a, b, c, extra) => `<svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>${degrade('ceu', ceu)}</defs><rect x="-60" y="-60" width="1120" height="1120" fill="url(#ceu)"/>${extra.ceu || ''}${morros(a, b, c)}${extra.chao}</svg>`;
+  // Olha um pouco para baixo, para a caixa de texto não cobrir as pessoas.
+  const quadroCom = (chaoPintado, corpo) => `<svg viewBox="0 170 1000 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${chaoPintado}${corpo}</svg>`;
+  const VALE = ['vale', ['#4fb0e8', '#a5dcf7', '#eefaf4'], 'primavera', 5];
+  const canteiro = (planta, x, y, k, fase = 3) => pecaEm(D.terra('', false), x, y, k) + (planta ? pecaEm(D.plantacao(planta, fase, ''), x, y, k) : '');
 
   function valeVivo() {
-    const rnd = C.sorteio(5);
-    return cenario(VALE_CEU, '#5b9a58', '#6fae4a', '#7fb644', {
-      ceu: `${bola(690, 180, 62, '#ffe169')}${nuvens}`,
-      chao: `${at(300, 560, 0.8, C.arvore(rnd))}${at(705, 552, 0.8, C.arvore(rnd, 'ipe'))}${at(385, 600, 0.95, C.casa())}${at(600, 596, 0.95, C.celeiro())}${at(790, 610, 0.9, C.casa())}${at(200, 610, 0.9, C.casa())}${at(480, 575, 0.8, C.arvore(rnd, 'araucaria'))}
-        ${terra(290, 640, 200, 66)}${fileiras(322, 700, 4, planta('milho'))}${terra(520, 640, 200, 66)}${fileiras(552, 700, 4, planta('tomate'))}${terra(40, 650, 210, 66)}${fileiras(75, 710, 4, planta('abobora'))}${terra(750, 650, 210, 66)}${fileiras(785, 710, 4, planta('cafe'))}
-        ${pessoa(505, 712, 0.95, P.EQUIPE.tiao, { lado: 'lado', mao: 'enxada' }, 'mexendo')}${pessoa(420, 762, 1.05, P.EQUIPE.jurema, { caixa: true }, 'carregando')}${pessoa(590, 768, 1.05, ZEFA, { mao: 'cesta' })}${pessoa(270, 740, 1, P.EQUIPE.raimundo, { lado: 'lado', mao: 'regador' }, 'regando')}${pessoa(735, 752, 1, P.EQUIPE.iara, { mao: 'cesta' })}
-        ${at(330, 800, 1.2, C.moita())}${at(690, 815, 1.2, C.moita())}`,
-    });
+    return quadroCom(fundo(...VALE), `${nuvens}
+      ${pecaEm(D.arvore('comum', 1, 'primavera'), 225, 590)}${pecaEm(D.arvore('pinheiro', 1, 'primavera'), 480, 560, 0.9)}${pecaEm(D.arvore('ipe', 2, 'primavera'), 730, 588)}${pecaEm(D.arvore('comum', 3, 'primavera'), 905, 600, 1.1)}${pecaEm(D.arvore('ipe', 1, 'primavera'), 75, 610, 1.1)}
+      ${pecaEm(D.casa(false), 385, 600, 0.98)}${pecaEm(D.celeiro(), 612, 596, 0.95)}${pecaEm(D.casa(false), 850, 640, 0.9)}${pecaEm(D.casa(false), 130, 645, 0.9)}
+      ${canteiro('milho', 500, 672, 1.12)}${canteiro('abobora', 365, 700, 1.12)}${canteiro('cafe', 635, 700, 1.12)}${canteiro('tomate', 432, 738, 1.12)}${canteiro('alface', 568, 738, 1.12)}${canteiro('milho', 232, 740, 1.12)}${canteiro('cacau', 770, 740, 1.12)}
+      ${pessoa(500, 716, 0.95, P.EQUIPE.tiao, { lado: 'lado', mao: 'enxada' }, 'mexendo')}${pessoa(338, 768, 1.05, P.EQUIPE.jurema, { caixa: true }, 'carregando')}${pessoa(500, 792, 1.1, ZEFA, { mao: 'cesta' })}${pessoa(660, 772, 1.05, P.EQUIPE.iara, { mao: 'cesta' })}${pessoa(175, 800, 1.05, P.EQUIPE.raimundo, { lado: 'lado', mao: 'regador' }, 'regando')}
+      ${pecaEm(D.galinha(0, '#fff8ee'), 575, 806, 1.3)}${pecaEm(D.cachorro(0, true), 430, 806, 1.2)}${[330, 610, 700, 250, 480].map((x, i) => pecaEm(D.flores(i), x, 860 + (i % 2) * 36, 1.4)).join('')}`);
   }
 
-  const morta = (x, y) => at(x, y, 1, risco('M0 0C-2 -12 2 -18 -4 -28M-2 -14L-13 -20M-1 -9L10 -17', '#7a5a33', 4));
+  const morta = (x, y) => at(x, y, 1, risco('M0 0C-2 -12 2 -18 -4 -28M-2 -14L-13 -20M-1 -9L10 -17', '#5f4120', 4.5));
   function tempoRuim() {
-    const base = (corpo) => `<g class="fase">${corpo}</g>`;
-    const cena = (id, ceu, a, b, c, resto) => `<defs>${degrade(id, ceu)}</defs><rect x="-60" y="-60" width="1120" height="1120" fill="url(#${id})"/>${morros(a, b, c)}${at(430, 600, 1, C.casa())}${at(620, 604, 0.9, C.celeiro())}${resto}`;
-    const pes = [0, 1, 2, 3, 4, 5].map((i) => morta(350 + i * 58, 690 + (i % 2) * 34)).join('');
-    const seca = base(cena('c1', [[0, '#e8722c'], [0.6, '#ffd98a']], '#c98a4e', '#d59a55', '#dba968', `${bola(560, 190, 92, '#fff0b8', 92, 'class="brilho"')}${risco('M300 680L350 720L330 780M350 720L430 735L470 690M430 735L450 800M560 690L600 740L700 750M600 740L580 800', '#9a5f2e', 6)}${pes}`));
-    const cheia = base(cena('c2', [[0, '#2f4256'], [0.6, '#6d8597']], '#4a6b58', '#4f7752', '#5a8553', `${p('M-60 600C80 585 200 615 340 600S640 585 780 602S980 590 1060 600V1010H-60Z', '#3b7aa6', 'opacity=".93"')}${risco('M260 660h90M420 700h120M610 650h100M330 770h110M590 780h120', '#a9d3ea', 6)}${at(520, 690, 1, `<g class="sacode">${p('M-34 -8H34L26 12H-26Z', '#a8713c')}${bola(0, -14, 12, '#ff9b45', 9)}</g>`)}
-      <g class="chuvisco" stroke="#cfe6f5" stroke-width="4" stroke-linecap="round" opacity=".8">${Array.from({ length: 70 }, (_, i) => `<path d="M${(i * 137) % 1060} ${(i * 263) % 1000 - 60}l-9 42"/>`).join('')}</g>`));
-    const gelo = base(cena('c3', [[0, '#7da3bd'], [0.6, '#dfeef5']], '#a9c4cc', '#c7dbe0', '#e4eff1', `${pes}<g fill="#fff">${Array.from({ length: 80 }, (_, i) => `<circle cx="${(i * 173) % 1000}" cy="${(i * 307) % 1000}" r="${3 + (i % 4)}"/>`).join('')}</g>`));
-    return `<svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect x="-60" y="-60" width="1120" height="1120" fill="#c98a4e"/>${seca}${cheia}${gelo}</svg>`;
+    const casas = pecaEm(D.casa(false), 425, 604) + pecaEm(D.celeiro(), 620, 600, 0.9);
+    const vazios = (k) => [[500, 690], [380, 735], [620, 735], [500, 782]].map(([x, y]) => pecaEm(D.terra(k, false), x, y, 1.3)).join('');
+    const pes = [0, 1, 2, 3, 4, 5].map((i) => morta(385 + i * 48, 716 + (i % 2) * 42)).join('');
+    const fase = (corpo) => `<g class="fase">${corpo}</g>`;
+    const seca = fase(`${fundo('seca', ['#e8722c', '#ffb35a', '#ffe2a0'], 'outono', 6, { seco: '#f2c078' })}${bola(560, 335, 78, '#fff0b8', 78, 'class="brilho"')}${casas}${vazios('nova')}${pes}${risco('M330 800L372 822L352 868M372 822L440 836L468 806M440 836L460 890M560 800L600 842L700 850M600 842L580 896', '#7a4a22', 5)}`);
+    const cheia = fase(`${fundo('cheia', ['#26384a', '#52697c', '#8da3b0'], 'primavera', 7, { seco: '#8fa3b5' })}${casas}${p('M-60 622C80 604 200 634 340 618S640 604 780 622S980 610 1060 618V1200H-60Z', '#2f7fb4', 'opacity=".94"')}${p('M-60 640C80 622 200 652 340 636S640 622 780 640S980 628 1060 636V1200H-60Z', '#48a0d2', 'opacity=".9"')}${risco('M260 680h90M420 720h120M610 670h100M330 790h110M590 800h120M300 850h80M640 740h70', '#c4e8f8', 6)}
+      <g class="sacode">${pecaEm(D.caixote(), 520, 730, 2)}</g><g class="chuvisco" stroke="#dcedf8" stroke-width="4" stroke-linecap="round" opacity=".8">${Array.from({ length: 80 }, (_, i) => `<path d="M${(i * 137) % 1060} ${((i * 263) % 1200) + 40}l-9 42"/>`).join('')}</g>`);
+    const gelo = fase(`${fundo('gelo', ['#6f9bb8', '#b9d8e8', '#eef8fb'], 'inverno', 8, { seco: '#e6f2f8' })}${pecaEm(D.arvore('comum', 2, 'inverno'), 300, 610)}${casas}${vazios('escura')}${pes}<g fill="#fff">${Array.from({ length: 90 }, (_, i) => `<circle cx="${(i * 173) % 1000}" cy="${170 + ((i * 307) % 1000)}" r="${3 + (i % 4)}"/>`).join('')}</g>`);
+    return quadroCom(fundo('seca', ['#e8722c', '#ffb35a', '#ffe2a0'], 'outono', 6, { seco: '#f2c078' }), seca + cheia + gelo);
   }
 
   function partida() {
-    return cenario([[0, '#8f86a8'], [0.55, '#f0c9a4']], '#8a8468', '#9a8f62', '#a99a62', {
-      ceu: `<g opacity=".6">${nuvens}</g>`,
-      chao: `${p('M470 1010C560 860 700 760 760 660C790 610 770 580 740 560H765C810 580 830 620 800 670C760 760 740 860 760 1010Z', '#c9a873')}${at(330, 600, 1, C.casa())}<g class="embora">${at(560, 730, 0.95, caminhao('#8b949c') + at(-6, -62, 1, caixa(-14, -26, 30, 26, '#a8713c', 3) + caixa(20, -36, 34, 36, '#c48a45', 3) + bola(4, -34, 12, '#e5457f', 9)))}</g>
-        ${at(255, 740, 1.3, C.cerca(110))}${pessoa(432, 772, 1.75, ZEFA, { lado: 'lado' })}${at(458, 742, 0.42, lata())}${[0, 1, 2].map((i) => morta(520 + i * 40, 810 + (i % 2) * 14)).join('')}`,
-    });
+    return quadroCom(fundo('partida', ['#7f7aa8', '#d9a58f', '#ffdcae'], 'outono', 9, { seco: '#e6cfae' }), `<g opacity=".6">${nuvens}</g>
+      ${p('M330 1200C350 1120 380 1070 420 1010C520 880 640 790 720 700C770 650 790 610 760 570H782C830 610 830 660 800 710C750 800 700 880 700 1010L720 1200Z', '#cfa76c')}${risco('M330 1200C350 1120 380 1070 420 1010C520 880 640 790 720 700C770 650 790 610 760 570M782 570C830 610 830 660 800 710C750 800 700 880 700 1010L720 1200', '#8f6635', 4)}
+      ${pecaEm(D.arvore('comum', 2, 'outono'), 255, 610, 1.1)}${pecaEm(D.casa(false), 390, 612)}<g class="embora">${at(580, 760, 0.8, caminhao('#8b949c') + at(-6, -62, 1, caixa(-14, -26, 30, 26, '#a8713c', 3) + caixa(20, -36, 34, 36, '#c48a45', 3) + bola(4, -34, 12, '#e5457f', 9)))}</g>
+      ${pecaEm(D.terra('nova', false), 470, 700, 1.1)}${morta(450, 700)}${morta(490, 704)}${pessoa(400, 780, 1.75, ZEFA, { lado: 'lado' })}${at(446, 764, 0.42, lata())}`);
   }
 
   function carta() {
@@ -69,25 +78,23 @@
     return `<svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect x="-60" y="-60" width="1120" height="1120" fill="#5b4a6e"/><rect x="290" y="150" width="420" height="400" rx="10" fill="#1b2449"/><svg x="290" y="150" width="420" height="400" viewBox="40 120 940 640" preserveAspectRatio="xMidYMid slice">${bola(800, 190, 46, '#fff3c4')}${predios}</svg>
       <path d="M290 150H710V550H290ZM500 150V550M290 350H710" fill="none" stroke="#efe5d0" stroke-width="14"/>${p('M270 130C300 260 290 420 262 580H330C372 420 360 240 372 130Z', '#c8503f')}${p('M730 130C700 260 710 420 738 580H670C628 420 640 240 628 130Z', '#c8503f')}
       ${caixa(-60, 660, 1120, 360, '#8c5a31')}${caixa(-60, 646, 1120, 26, '#b97b42')}${bola(480, 690, 250, '#ffe9a8', 70, 'opacity=".25" class="brilho"')}${at(400, 640, 1.9, lata())}
-      <g transform="translate(560 660) rotate(-5)">${p('M-86 -72H92V54H-86Z', '#fffaf0')}${p('M-86 -72H92V-66H-86Z', '#e9dcc0')}<text font-family="Grandstander, sans-serif" font-weight="600" font-size="19" fill="#3a1f10"><tspan x="-70" y="-40">Semente lembra</tspan><tspan x="-70" y="-15">do tempo que viveu.</tspan><tspan x="-70" y="10">Venha ensinar estas.</tspan><tspan x="10" y="38" fill="#a81c14">Zefa</tspan></text></g></svg>`;
+      <g transform="translate(554 660) rotate(-5)">${p('M-86 -72H140V54H-86Z', '#fffaf0')}${p('M-86 -72H140V-66H-86Z', '#e9dcc0')}<text font-family="Grandstander, sans-serif" font-weight="600" font-size="19" fill="#3a1f10"><tspan x="-70" y="-40">Semente lembra</tspan><tspan x="-70" y="-15">do tempo que viveu.</tspan><tspan x="-70" y="10">Venha ensinar estas.</tspan><tspan x="10" y="38" fill="#a81c14">Zefa</tspan></text></g></svg>`;
   }
 
   function estrada() {
-    const rnd = C.sorteio(9);
-    return cenario([[0, '#f08a5a'], [0.35, '#ffc58a'], [0.6, '#ffeec2']], '#7a8f5c', '#7ea24c', '#7fb644', {
-      ceu: `${bola(500, 440, 80, '#fff6cf', 80, 'class="brilho"')}${nuvens}`,
-      chao: `${[[90, 640, 1.1], [240, 625, 0.9], [330, 630, 0.8, 'ipe'], [640, 628, 0.9, 'araucaria'], [760, 632, 1, 'ipe'], [900, 640, 1.2]].map(([x, y, k, t]) => at(x, y, k, C.arvore(rnd, t))).join('')}${caixa(-60, 690, 1120, 84, '#d9b878')}${risco('M-60 692H1060M-60 772H1060', '#b98d4e', 6)}<g class="vai">${at(430, 746, 1.15, caminhao('#d7372c') + at(0, -62, 0.7, lata()))}</g>${at(-20, 830, 1.5, C.cerca(700))}${at(380, 850, 1.4, C.moita())}${at(660, 860, 1.4, C.moita())}`,
-    });
+    const matas = [[70, 640, 1.1, 'comum'], [205, 632, 1, 'ipe'], [330, 626, 0.95, 'comum'], [430, 622, 0.9, 'pinheiro'], [545, 626, 0.95, 'ipe'], [655, 630, 1, 'comum'], [790, 634, 1, 'pinheiro'], [910, 640, 1.1, 'ipe']];
+    return quadroCom(fundo('estrada', ['#f07f52', '#ffc07f', '#fff0c4'], 'primavera', 10), `${bola(500, 430, 74, '#fff8d6', 74, 'class="brilho"')}${nuvens}
+      ${matas.map(([x, y, k, t], i) => pecaEm(D.arvore(t, 1 + (i % 3), 'primavera'), x, y, k)).join('')}
+      ${p('M-60 694Q240 682 500 692T1060 690V778Q760 790 480 780T-60 784Z', '#d9b377')}${risco('M-60 694Q240 682 500 692T1060 690M1060 778Q760 790 480 780T-60 784', '#94703a', 5)}${risco('M-60 722Q240 712 500 720T1060 718M1060 754Q760 764 480 756T-60 760', '#c39a5c', 7)}
+      <g class="vai">${at(425, 752, 1.05, caminhao('#d7372c') + at(8, -62, 0.7, lata()))}</g>${[330, 560, 690, 440].map((x, i) => pecaEm(D.flores(i), x, 838 + (i % 2) * 30, 1.6)).join('')}${pecaEm(D.moita(1, 'primavera', true), 250, 850, 1.7)}${pecaEm(D.moita(2, 'primavera', true), 760, 856, 1.7)}`);
   }
 
-  function porteira(visual) {
-    const rnd = C.sorteio(12);
-    return cenario(VALE_CEU, '#5b9a58', '#6fae4a', '#7fb644', {
-      ceu: nuvens,
-      chao: `${at(240, 610, 1.1, C.arvore(rnd))}${at(760, 610, 1.1, C.arvore(rnd, 'ipe'))}${at(500, 596, 1, C.casa())}${p('M440 1010C450 820 470 700 478 602H522C530 700 550 820 560 1010Z', '#dcb878')}${at(-40, 690, 1.5, C.cerca(290))}${at(605, 690, 1.5, C.cerca(290))}
-        ${caixa(384, 560, 16, 140, '#7a4a2a', 3)}${caixa(600, 560, 16, 140, '#7a4a2a', 3)}${caixa(360, 540, 280, 34, '#b97b42', 6)}<text x="500" y="564" text-anchor="middle" font-family="Grandstander, sans-serif" font-weight="800" font-size="24" fill="#3a1f10">${escapar(visual ? visual.fazenda : 'Farm Valley')}</text>
-        ${visual ? pessoa(432, 806, 2.1, ZEFA, { lado: 'lado' }) + pessoa(566, 806, 2.1, visual.visual, {}) : pessoa(500, 812, 2.4, ZEFA, { mao: 'cesta' })}`,
-    });
+  function porteira(fazendeiro) {
+    return quadroCom(fundo(...VALE), `${nuvens}${pecaEm(D.arvore('comum', 1, 'primavera'), 270, 630, 1.15)}${pecaEm(D.arvore('ipe', 2, 'primavera'), 735, 630, 1.15)}${pecaEm(D.casa(false), 500, 606, 1.05)}
+      ${p('M350 1200L400 1010C440 860 470 740 474 664L520 676C530 760 570 880 600 1010L640 1200Z', '#d9b377')}${risco('M350 1200L400 1010C440 860 470 740 474 664M520 676C530 760 570 880 600 1010L640 1200', '#94703a', 4)}${pecaEm(D.moita(1, 'primavera', true), 300, 740, 1.4)}${pecaEm(D.moita(2, 'primavera', true), 706, 740, 1.4)}
+      <g stroke="${D.TINTA}" stroke-width="3">${caixa(380, 530, 18, 176, '#a06a38', 4)}${caixa(602, 530, 18, 176, '#a06a38', 4)}${caixa(356, 506, 288, 42, '#c98a4b', 8)}</g>${risco('M366 518H634M372 538H630', '#a8713c', 2)}
+      <text x="500" y="536" text-anchor="middle" font-family="Grandstander, sans-serif" font-weight="800" font-size="25" fill="#fff4d6" stroke="${D.TINTA}" stroke-width="5" paint-order="stroke">${escapar(fazendeiro ? fazendeiro.fazenda : 'Farm Valley')}</text>
+      ${fazendeiro ? pessoa(440, 746, 1.95, ZEFA, { lado: 'lado' }) + pessoa(562, 746, 1.95, fazendeiro.visual) + pecaEm(D.cachorro(0, true), 640, 744, 1.9) : pessoa(500, 750, 2.3, ZEFA, { mao: 'cesta' })}`);
   }
 
   const QUADROS = [
@@ -153,9 +160,8 @@
   function criar(caixaEl, { inicial, aoConfirmar, aoCancelar }) {
     let visual = P.limpar(inicial?.visual);
     let giro = 0;
-    const rnd = C.sorteio(4);
     caixaEl.innerHTML = `<form class="criador" novalidate>
-      <div class="palco"><svg viewBox="0 0 600 330" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><rect width="600" height="330" fill="#a9dcf4"/>${nuvem(120, 70, 0.7)}${nuvem(480, 50, 0.6)}${p('M0 215C120 160 220 190 320 205S520 170 600 210V330H0Z', '#6fae4a')}${p('M0 245C180 222 400 226 600 244V330H0Z', '#7fb644')}${at(75, 262, 0.95, C.arvore(rnd, 'ipe'))}${at(520, 260, 0.95, C.arvore(rnd))}${bola(300, 304, 84, '#dcb878', 17)}</svg><div class="modelo-vivo" style="display:contents"></div>
+      <div class="palco"><svg viewBox="150 380 700 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${fundo(...VALE)}${nuvem(300, 440, 0.7)}${nuvem(720, 420, 0.6)}${pecaEm(D.casa(false), 300, 640, 0.9)}${pecaEm(D.arvore('ipe', 2, 'primavera'), 700, 660, 1.1)}${pecaEm(D.arvore('comum', 1, 'primavera'), 800, 672, 1.2)}${pecaEm(D.arvore('comum', 3, 'primavera'), 185, 676, 1.2)}${bola(500, 762, 92, '#d9b377', 20, `stroke="#94703a" stroke-width="3"`)}</svg><div class="modelo-vivo" style="display:contents"></div>
         <button type="button" class="sorte">Sortear</button>
         <button type="button" class="girar esq" aria-label="Girar para a esquerda">${seta('M15 5L8 12L15 19')}</button><button type="button" class="girar dir" aria-label="Girar para a direita">${seta('M9 5L16 12L9 19')}</button></div>
       <div class="opcoes-criador"><h2 tabindex="-1">Quem vai cuidar da fazenda?</h2>
@@ -262,7 +268,7 @@
     if (so === 'criar') criacao();
     else if (so) comecar();
     else {
-      el.innerHTML = `<div class="quadro">${valeVivo()}</div><div class="titulo"><strong>Farm<br>Valley</strong><button type="button" class="botao">Jogar</button></div>`;
+      el.innerHTML = `<div class="quadro">${valeVivo().replace('0 170 1000', '0 90 1000')}</div><div class="titulo"><strong>Farm<br>Valley</strong><button type="button" class="botao">Jogar</button></div>`;
       el.querySelector('.titulo button').addEventListener('click', comecar);
     }
     if (!el.open) el.showModal();

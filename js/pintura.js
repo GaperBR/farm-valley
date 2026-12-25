@@ -449,7 +449,7 @@
   }
   function barraca() {
     const L = 64; const W = 34;
-    return peca('barraca', [-66, -92, 70, 36], (c) => {
+    return peca('barraca', [-66, -112, 74, 36], (c) => {
       const poste = (u, v) => { const [x, y] = P3(u, v, 0); ret(c, x - 1.7, y - 58, 3.4, 58, '#94602f'); ret(c, x - 1.7, y - 58, 1.2, 58, '#c98f55'); };
       poste(-L / 2, -W / 2); poste(L / 2, -W / 2);
       parede(c, 'esq', L, W, () => tabuas(c, L, 20, '#c98a4b', 6)); parede(c, 'dir', L, W, () => tabuas(c, W, 20, '#a46a33', 6));
@@ -625,5 +625,18 @@
     return margem;
   }
 
-  root.Pintura = { TINTA, MEIA, ESTACAO, ALTAS, sorteio, clara, escura, mistura, poli, bola, risco, curva, degrade, novaTela, contornar, por, peca, losango, terra, plantacao, arvore, moita, flores, pedra, toco, casa, celeiro, galinheiro, barraca, poco, espantalho, feno, cerca, caixote, placa, vaca, galinha, cachorro, pato, grama, terreiro, lago };
+  // Fundo da historinha: céu, morros com capim pintado e o chão da frente.
+  function paisagem(ceu, estacao, semente, { seco = '' } = {}) {
+    const tela = novaTela(1000, 1200); const c = tela.getContext('2d'); const rnd = sorteio(semente);
+    ret(c, 0, 0, 1000, 1200, degrade(c, 0, 0, 0, 640, ...ceu));
+    for (const [d, k, tom] of [['M0 500C110 400 240 380 350 465C470 370 620 360 740 455C850 385 940 390 1000 440V1200H0Z', 0.45, '#8fb7c4'], ['M0 560C130 480 280 500 430 545C600 465 780 490 1000 560V1200H0Z', 0.2, '#a9c79a'], ['M0 640C200 598 520 622 1000 628V1200H0Z', 0, '#ffffff']]) {
+      const forma2 = new Path2D(d); c.save(); c.clip(forma2); grama(c, 0, 330, 1000, 870, estacao, rnd);
+      if (k) { c.globalAlpha = k; ret(c, 0, 0, 1000, 1200, tom); c.globalAlpha = 1; }
+      if (seco) { c.globalCompositeOperation = 'multiply'; ret(c, 0, 0, 1000, 1200, seco); }
+      c.restore(); c.strokeStyle = 'rgba(40,50,15,.45)'; c.lineWidth = 2.5; c.stroke(forma2);
+    }
+    return tela;
+  }
+
+  root.Pintura = { TINTA, MEIA, ESTACAO, ALTAS, sorteio, clara, escura, mistura, poli, bola, risco, curva, degrade, novaTela, contornar, por, peca, losango, terra, plantacao, arvore, moita, flores, pedra, toco, casa, celeiro, galinheiro, barraca, poco, espantalho, feno, cerca, caixote, placa, vaca, galinha, cachorro, pato, grama, terreiro, lago, paisagem };
 })(globalThis);

@@ -221,7 +221,7 @@
   // Uma novidade por vez, depois que o dedo sai da tela.
   const births = [];
   function showBirth() {
-    if (!births.length || dragging || stopped || document.querySelector('dialog[open]')) return;
+    if (!births.length || Cena.ocupada() || stopped || document.querySelector('dialog[open]')) return;
     const { id, variety } = births[0];
     $('nasceu').returnValue = '';
     $('nasceu-retrato').innerHTML = `<div class="${varietyClass(variety)}">${A.plant(id)}</div>`;
@@ -275,60 +275,38 @@
   });
 
   // ---- canteiros ----
+  // A fazenda é pintada em js/cena.js. Estes botões invisíveis servem ao teclado e ao leitor de tela.
   const plots = Array.from({ length: R.MAX_PLOTS }, (_, i) => {
     const el = document.createElement('button');
     el.type = 'button';
-    el.dataset.i = i;
-    const art = document.createElement('span');
-    const plan = document.createElement('span');
-    const time = document.createElement('span');
-    plan.className = 'plano';
-    time.className = 'tempo';
-    el.append(art, plan, time);
+    el.className = 'sr';
+    el.addEventListener('focus', () => Cena.destacar(i));
+    el.addEventListener('blur', () => Cena.destacar(-1));
+    el.addEventListener('click', () => {
+      if (i === state.plots.length) buyPlot();
+      else { touchPlot(i); showBirth(); }
+    });
     $('campo').append(el);
-    return { el, art, plan, time };
+    return el;
   });
 
   function drawPlot(i, t) {
-    const { el, art, plan, time } = plots[i];
+    const el = plots[i];
     const plot = state.plots[i];
     if (!plot) {
-      const next = i === state.plots.length;
-      const cost = R.plotCost(state);
-      setClass(el, `canteiro ${next ? 'abrir' : 'capim'}${next && state.coins >= cost ? ' pode' : ''}`);
-      el.disabled = !next;
-      el.setAttribute('aria-label', next ? `Abrir canteiro por ${fmt(cost)} moedas` : 'Terreno fechado');
-      html(art, next ? `Abrir<span class="custo">${coin()}${fmt(cost)}</span>` : '');
-      plan.hidden = true;
-      time.hidden = true;
+      el.disabled = i !== state.plots.length;
+      const text = el.disabled ? 'Terreno fechado' : `Abrir canteiro por ${fmt(R.plotCost(state))} moedas`;
+      if (el.getAttribute('aria-label') !== text) el.setAttribute('aria-label', text);
       return;
     }
     el.disabled = false;
-    const ripe = R.isRipe(plot, t);
-    const left = plot.readyAt - t;
-    const small = plot.crop && !ripe && t - plot.plantedAt < (plot.readyAt - plot.plantedAt) * 0.4;
-    const wet = !ripe && (plot.watered || document.body.dataset.tempo === 'chuva');
-    setClass(el, `canteiro terra${wet ? ' molhado' : ''}${varietyClass(plot.variety)}${plot.terrain ? ` t-${plot.terrain}` : ''}${!plot.crop ? '' : ripe ? ' pronto' : small ? '' : ' crescendo'}${el.classList.contains('nasceu') ? ' nasceu' : ''}`);
-    html(art, !plot.crop ? '' : small ? A.sprout() : A.plant(plot.crop));
-    const changing = plot.crop && plot.plan !== plot.crop;
-    plan.hidden = !changing;
-    if (changing) html(plan, A.icon(plot.plan));
-    time.hidden = !plot.crop || ripe;
-    if (!time.hidden) setText(time, fmtTime(left));
     const name = plot.crop && R.varietyName(plot.crop, plot.variety);
-    const label = !name ? 'Canteiro vazio' : ripe ? `${name}, pronto para colher` : `${name}, crescendo${plot.watered ? ', regado' : ''}`;
+    const label = !name ? 'Canteiro vazio' : R.isRipe(plot, t) ? `${name}, pronto para colher` : `${name}, crescendo${plot.watered ? ', regado' : ''}`;
     const land = plot.terrain && R.TERRAINS[plot.terrain];
     const full = `Canteiro ${i + 1}: ${label}${land ? `. ${land.name}: ${land.text}` : ''}`;
-    if (el.getAttribute('aria-label') !== full) { el.setAttribute('aria-label', full); el.title = land ? `${land.name}: ${land.text}` : ''; }
+    if (el.getAttribute('aria-label') !== full) el.setAttribute('aria-label', full);
   }
-
-  function float(i, cls, content) {
-    const tag = document.createElement('span');
-    tag.className = cls;
-    tag.innerHTML = content;
-    tag.addEventListener('animationend', () => tag.remove());
-    plots[i].el.append(tag);
-  }
+  const buyPlot = () => buy(() => R.buyPlot(state), R.plotCost(state));
 
   function touchPlot(i) {
     if (stopped || i >= state.plots.length) return;
@@ -338,17 +316,10 @@
       Cena.agir(i, result.did);
       if (result.born) births.push(...result.born);
       play(result.did === 'plan' ? 'plant' : result.did);
-      if (result.did === 'harvest') float(i, 'voo', result.coins ? `+${fmt(result.coins)}` : '+1 caixa');
-      if (result.did === 'water') float(i, 'voo', 'Regado');
+      if (result.did === 'harvest') Cena.flutuar(i, result.coins ? `+${fmt(result.coins)}` : '+1 caixa');
+      if (result.did === 'water') Cena.flutuar(i, 'Regado');
       if (result.did === 'plan') toast(`Depois desta colheita: ${R.CROP[result.id].name}`);
       if (result.did === 'harvest' && !result.replanted) toast('Faltaram moedas para replantar');
-      if (result.did !== 'plan' && result.did !== 'water') {
-        const { el } = plots[i];
-        el.classList.remove('nasceu');
-        void el.offsetWidth;
-        el.classList.add('nasceu');
-        setTimeout(() => el.classList.remove('nasceu'), 300);
-      }
     } else if (result.why === 'barn') {
       play('no');
       toast('Celeiro cheio. Venda na feira para abrir espaço.');
@@ -360,32 +331,6 @@
     }
     draw();
   }
-
-  // Arrastar o dedo colhe, planta ou rega vários canteiros de uma vez.
-  let dragging = null;
-  const plotUnder = (e) => document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.canteiro.terra');
-  $('campo').addEventListener('pointerdown', (e) => {
-    const el = e.target.closest('.canteiro.terra');
-    if (!el || e.button) return;
-    if (el.hasPointerCapture?.(e.pointerId)) el.releasePointerCapture(e.pointerId);
-    dragging = { id: e.pointerId, seen: new Set([el]) };
-    touchPlot(+el.dataset.i);
-  });
-  addEventListener('pointermove', (e) => {
-    if (!dragging || e.pointerId !== dragging.id) return;
-    if (!e.buttons) { dragging = null; return; }
-    const el = plotUnder(e);
-    if (!el || dragging.seen.has(el)) return;
-    dragging.seen.add(el);
-    touchPlot(+el.dataset.i);
-  });
-  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, () => { dragging = null; showBirth(); });
-  $('campo').addEventListener('click', (e) => {
-    const el = e.target.closest('.canteiro');
-    if (!el) return;
-    if (el.classList.contains('abrir')) buy(() => R.buyPlot(state), R.plotCost(state));
-    else if (e.detail === 0) { touchPlot(+el.dataset.i); showBirth(); } // teclado e leitor de tela
-  });
 
   // ---- compras ----
   function buy(action, cost) {
@@ -750,7 +695,15 @@
 
   // ---- início ----
   document.querySelectorAll('[data-icon]').forEach((el) => { el.innerHTML = A.icon(el.dataset.icon); });
-  Cena.iniciar({ fazenda: $('fazenda'), campo: $('campo'), lerEstado: () => state });
+  Cena.iniciar({
+    campo: $('campo'),
+    lerEstado: () => state,
+    textos: { tempo: (i) => fmtTime(state.plots[i].readyAt - now()), preco: () => fmt(R.plotCost(state)), daParaAbrir: () => state.coins >= R.plotCost(state) },
+    aoTocar: touchPlot,
+    aoAbrir: buyPlot,
+    aoSoltar: showBirth,
+    aoVisitar: (name) => { if (!stopped) { opener = null; show(name); draw(); $('fechar').focus({ preventScroll: true }); } },
+  });
   show('fazenda');
   tick();
   save();
