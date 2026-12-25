@@ -77,7 +77,7 @@
       : perfil
         ? p('M43 22C42 8 14 6 12 27C12 38 16 42 21 43C24 40 25 35 25 30C31 29 38 27 43 22Z', c) + risco('M19 18Q26 11 35 15', luz, 2.4)
         : p('M12 30C9 7 51 7 48 30C47 25 44 22 41 20C35 24 24 25 18 21C15 23 13 26 12 30Z', c) + risco('M20 16Q27 11 35 13', luz, 2.4);
-    const cachos = (lista, r) => lista.map(([x, y], i) => bola(x, y, r, i % 3 === 1 ? luz : c)).join('');
+    const cachos = (lista, r) => lista.map(([x, y], i) => bola(x, y, r, c) + (i % 3 === 1 ? bola(x - 1, y - 1.5, r * 0.5, luz) : '')).join('');
     const tranca = (x, y) => [0, 1, 2, 3].map((i) => bola(x, y + i * 6, 4.3 - i * 0.4, i % 2 ? luz : c, 3.9)).join('') + bola(x, y + 23, 2.6, '#e5457f');
 
     switch (a.cabelo) {

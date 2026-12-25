@@ -36,7 +36,9 @@
   let estacao = ''; let tempo = '';
   let chao; let remendo; let remendoDe = '';
   let enfeites = [];
-  let largura = 0; let altura = 0; let dpr = 1;
+  let largura = 0; let altura = 0;
+  let dpr = 1; // pixels da cena por pixel da página: menos de 1 dá os pixels grandes
+  let letras; let nitido = 1; // camada dos textos, na nitidez da tela
   const camera = { x: 0, y: -40, z: 1, alvo: null };
   let destaque = -1;
   let relogio = 0;
@@ -126,7 +128,7 @@
     add(D.poco(), LUGAR.poco.x, LUGAR.poco.y); add(D.galinheiro(), LUGAR.galinheiro.x, LUGAR.galinheiro.y); add(D.espantalho(), 0, 126);
     add(D.feno(), 92, -262); add(D.feno(), 612, -30); add(D.caixote(), 296, -196); add(D.caixote(), 412, -132); add(D.caixote(), 146, -222);
     const nome = lerEstado().fazendeiro?.fazenda;
-    if (nome) add(D.placa(nome), -76, -190);
+    if (nome) add(D.placa(nome, 0), -76, -190);
     // cerca do campo, com passagem no meio
     const reta = (x, y, n, dir) => { for (let i = 0; i < n; i++) add(D.cerca(dir), x + (i + 0.5) * 30, y + (i + 0.5) * 15 * dir); };
     reta(-346, 6, 5, 1); reta(-166, 96, 4, 1); reta(76, 141, 3, -1); reta(196, 81, 4, -1);
@@ -273,7 +275,7 @@
     if (a.tipo !== 'pessoa') {
       const q = a.andando ? meio : Math.floor(agora / 420 + a.x) % 2;
       const feita = a.tipo === 'vaca' ? D.vaca(a.andando ? Math.floor(a.andado / 5) % 2 : 0, a.pose === 'pastar') : a.tipo === 'pato' ? D.pato(q) : a.tipo === 'galinha' ? D.galinha(a.andando ? q : 0, a.cor, a.pose === 'bicar' && q) : D.cachorro(q, !a.andando);
-      D.por(c, feita, a.x, a.y, { vira: a.vira, k: a.tipo === 'vaca' ? 1 : 0.92 });
+      colar(c, feita, a.x, a.y, { vira: a.vira, k: a.tipo === 'vaca' ? 1 : 0.92 });
       return;
     }
     const f = a.andando ? Math.floor(a.andado / 6) % 4 : 0;
@@ -287,10 +289,7 @@
     if (!img) return;
     a.ultimaImagem = img;
     const k = ALTURA / 84; const vira = a.lado === 'lado' ? a.vira : 1;
-    const respira = a.andando ? 1 : 1 + Math.sin(agora / 420 + a.x) * 0.012;
-    c.save(); c.transform(vira, 0, 0, respira, a.x, a.y);
-    c.drawImage(img, (-14 - 30) * k, (-30 - 80) * k, 90 * k, 118 * k);
-    c.restore();
+    colar(c, { tela: img, x: -44 * k, y: -110 * k, w: 90 * k, h: 118 * k }, a.x, a.y, { vira, inclina: a.andando ? 0 : Math.sin(agora / 700 + a.x) * 0.025 });
     if (a.pose === 'regar') for (let i = 0; i < 9; i++) { const t = (agora / 420 + i / 9) % 1; D.bola(c, a.x + vira * (22 + (i % 3) * 5), a.y - 17 + t * 17, 1.2, '#bfe9ff', 1.9); }
   }
 
@@ -312,9 +311,9 @@
   // ---- câmera ----
   // Espaço coberto pelos botões da tela em cada formato.
   function bordas() {
-    if (largura >= 1000) return { t: 70, b: 130, e: 20, d: 20 };
-    if (altura <= 480) return { t: 50, b: 76, e: 8, d: 98 };
-    return { t: 128, b: 190, e: 8, d: 8 };
+    if (largura >= 1000) return { t: 40, b: 130, e: 20, d: 20 };
+    if (altura <= 480) return { t: 58, b: 74, e: 8, d: 84 };
+    return { t: 116, b: 184, e: 8, d: 8 };
   }
   const zoomMinimo = () => Math.max(largura / (MUNDO.x1 - MUNDO.x0), altura / (MUNDO.y1 - MUNDO.y0), 0.5);
   function limitar(c) {
@@ -342,9 +341,38 @@
     if (!w || !h) return;
     const primeira = !largura;
     const mudou = Math.abs(w - largura) > 1 || Math.abs(h - altura) > 120;
-    largura = w; altura = h; dpr = Math.min(2, devicePixelRatio || 1);
-    tela.width = Math.round(w * dpr); tela.height = Math.round(h * dpr);
+    largura = w; altura = h;
+    const denso = devicePixelRatio || 1;
+    const ponto = Math.max(1, Math.round((w >= 1000 ? 2 : 1.4) * denso)) / denso;
+    dpr = 1 / ponto; nitido = Math.min(2, denso);
+    tela.width = Math.ceil(w / ponto); tela.height = Math.ceil(h / ponto);
+    tela.style.width = `${tela.width * ponto}px`; tela.style.height = `${tela.height * ponto}px`;
+    letras.width = Math.round(w * nitido); letras.height = Math.round(h * nitido);
     if (primeira || mudou) Object.assign(camera, enquadrar(), { alvo: null }); else limitar(camera);
+  }
+
+  // ---- pixels ----
+  // Cada peça vira pixel art no tamanho exato do zoom atual. Durante a pinça, estica a última versão.
+  let escala = 0; let origemX = 0; let origemY = 0; let base = 0; let vista = 0; let vistaDesde = 0; let miudas = new WeakMap();
+  function prepararPixels(agora) {
+    escala = dpr * camera.z;
+    origemX = Math.round((largura / 2 - camera.x * camera.z) * dpr); origemY = Math.round((altura / 2 - camera.y * camera.z) * dpr);
+    if (escala !== vista) { vista = escala; vistaDesde = agora; }
+    if (base !== escala && (!base || agora - vistaDesde > 180)) { base = escala; miudas = new WeakMap(); }
+  }
+  function miuda(origem, w, h, k) {
+    let porTamanho = miudas.get(origem);
+    if (!porTamanho) miudas.set(origem, porTamanho = {});
+    return porTamanho[k] || (porTamanho[k] = D.pixelar(origem, Math.round(w * k * base), Math.round(h * k * base)));
+  }
+  // pulo: estica na hora, sem refazer os pixels.
+  function colar(c, feita, x, y, { k = 1, vira = 1, inclina = 0, pulo = 1 } = {}) {
+    const img = miuda(feita.tela, feita.w, feita.h, k); const r = (escala / base) * pulo;
+    const px = Math.round(x * escala) + origemX; const py = Math.round(y * escala) + origemY;
+    const dx = Math.round(feita.x * k * escala * pulo); const dy = Math.round(feita.y * k * escala * pulo); const w = Math.round(img.width * r); const h = Math.round(img.height * r);
+    if (vira !== 1 || inclina) c.setTransform(vira, 0, -inclina, 1, px, py); else c.setTransform(1, 0, 0, 1, px, py);
+    c.drawImage(img, dx, dy, w, h);
+    c.setTransform(escala, 0, 0, escala, origemX, origemY);
   }
 
   // ---- luz e tempo ----
@@ -382,19 +410,27 @@
     const k = (agora - plot.plantedAt) / (plot.readyAt - plot.plantedAt);
     return k < 0.18 ? 0 : k < 0.55 ? 1 : 2;
   }
-  function pilula(c, x, y, texto, { fundo = 'rgba(48,26,12,.82)', cor = '#fff', letra = 11 } = {}) {
-    const k = 1 / camera.z; c.font = `700 ${letra * k}px Atkinson, sans-serif`;
+  function pilula(c, x, y, texto, { fundo = 'rgba(48,26,12,.82)', cor = '#fff', letra = 12 } = {}) {
+    const k = 1 / camera.z; c.font = `700 ${letra * k}px ${LETRA}`;
     const w = c.measureText(texto).width + 11 * k; const h = (letra + 6) * k;
     c.fillStyle = fundo; c.beginPath(); c.roundRect(x - w / 2, y - h / 2, w, h, h / 2.4); c.fill();
     c.fillStyle = cor; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(texto, x, y + 0.5 * k); c.textBaseline = 'alphabetic';
+  }
+  const LETRA = "'Pixelify Sans', sans-serif";
+  function gravar(c, texto, x, y, cabe, tamanho) {
+    c.font = `700 ${tamanho}px ${LETRA}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = tamanho * 0.26; c.strokeStyle = D.TINTA; c.fillStyle = '#fff4d6';
+    c.strokeText(texto, x, y, cabe); c.fillText(texto, x, y, cabe);
+    return Math.min(cabe, c.measureText(texto).width);
   }
   function brilho(c, x, y, r) { c.beginPath(); for (let i = 0; i < 8; i++) { const a = i * 0.785; const k = i % 2 ? r * 0.28 : r; c.lineTo(x + Math.cos(a) * k, y + Math.sin(a) * k); } c.closePath(); c.fillStyle = '#fffbd0'; c.fill(); }
 
   function pintarCena(agora) {
     const c = ctx; const estado = lerEstado(); const t = Date.now(); const { plots } = estado;
-    c.setTransform(dpr * camera.z, 0, 0, dpr * camera.z, (largura / 2 - camera.x * camera.z) * dpr, (altura / 2 - camera.y * camera.z) * dpr);
-    c.drawImage(chao, MUNDO.x0, MUNDO.y0, MUNDO.x1 - MUNDO.x0, MUNDO.y1 - MUNDO.y0);
-    c.drawImage(remendo, -360, -200, 720, 400);
+    prepararPixels(agora);
+    c.imageSmoothingEnabled = false;
+    c.setTransform(escala, 0, 0, escala, origemX, origemY);
+    colar(c, { tela: chao, x: MUNDO.x0, y: MUNDO.y0, w: MUNDO.x1 - MUNDO.x0, h: MUNDO.y1 - MUNDO.y0 }, 0, 0);
+    colar(c, { tela: remendo, x: -360, y: -200, w: 720, h: 400 }, 0, 0);
     // brilho correndo na água
     if (!calmo.matches) { c.lineCap = 'round'; for (let i = 0; i < 16; i++) { const x = ((agora / 42 + i * 118) % 1800) - 900; D.curva(c, `M${x} ${leito(x) - 8 + (i % 4) * 9}q8 -3 18 0`, 'rgba(240,252,255,.75)', 1.6); } }
 
@@ -406,7 +442,7 @@
       const { x, y } = centro(cel); const plot = plots[i];
       if (!plot) { if (i !== plots.length) lista.push({ feita: mato(i), x: x + ((i * 13) % 5) * 5 - 10, y: y + 6, z: y + 6 }); return; }
       const tipo = plot.terrain || '';
-      D.por(c, D.terra(tipo, plot.watered || tempo === 'chuva'), x, y);
+      colar(c, D.terra(tipo, plot.watered || tempo === 'chuva'), x, y);
       if (plot.crop) lista.push({ planta: plot, i, x, y, z: y });
     });
     const proximo = plots.length < CELULAS.length ? centro(CELULAS[plots.length]) : null;
@@ -425,12 +461,11 @@
       else if (o.planta) {
         const { crop, variety } = o.planta; const fase = faseDe(o.planta, t);
         const salto = o.i === ultimo.i && agora - ultimo.t < 260 ? 0.72 + ((agora - ultimo.t) / 260) * 0.28 : 1;
-        D.por(c, D.plantacao(crop, fase, variety), o.x, o.y, { k: salto, inclina: fase ? Math.sin(agora / 850 + o.x * 0.02 + o.y * 0.03) * D.ALTAS[crop] * vento : 0 });
+        colar(c, D.plantacao(crop, fase, variety), o.x, o.y, { pulo: salto, inclina: fase ? Math.sin(agora / 850 + o.x * 0.02 + o.y * 0.03) * D.ALTAS[crop] * vento : 0 });
         if (fase === 3 && !calmo.matches) for (let k = 0; k < 3; k++) { const f = (agora / 1500 + k / 3 + o.i * 0.37) % 1; const n = Math.floor(agora / 1500 + k / 3 + o.i * 0.37); brilho(c, o.x + Math.sin(n * 9 + k * 4) * 36, o.y - 14 + Math.cos(n * 5 + k) * 11, Math.sin(f * 3.14) * 5); }
       } else if (o.venda) {
-        D.por(c, D.placa(`   ${textos.preco()}`), o.x, o.y);
-        const m = icone('moeda'); if (m) c.drawImage(m, o.x - 30, o.y - 35, 16, 16);
-      } else D.por(c, o.feita, o.x, o.y, { inclina: o.mole ? Math.sin(agora / 1300 + o.x) * o.mole * vento : 0 });
+        colar(c, D.placa('MMMM', 0), o.x, o.y);
+      } else colar(c, o.feita, o.x, o.y, { inclina: o.mole ? Math.sin(agora / 1300 + o.x) * o.mole * vento : 0 });
       if (o.nome === 'casa' && !calmo.matches) for (let k = 0; k < 4; k++) { const f = (agora / 3600 + k / 4) % 1; D.bola(c, o.x + 35 + Math.sin(f * 5) * 4 + f * 12, o.y - 98 - f * 44, 3.5 + f * 8, `rgba(255,255,255,${(0.5 * (1 - f)).toFixed(2)})`); }
     }
     // borboletas
@@ -439,8 +474,21 @@
       D.bola(c, x - asa / 2, y, asa * 0.7, cor, 3, 0.4); D.bola(c, x + asa / 2, y, asa * 0.7, cor, 3, -0.4); D.risco(c, [[x, y - 2.6], [x, y + 2.6]], D.TINTA, 1.1);
     }
     pintarTempo(c, agora);
-    // tempo que falta, por cima da luz para dar para ler
-    c.setTransform(dpr * camera.z, 0, 0, dpr * camera.z, (largura / 2 - camera.x * camera.z) * dpr, (altura / 2 - camera.y * camera.z) * dpr);
+    escrever(plots, t, proximo);
+  }
+
+  // Textos por cima dos pixels e da luz, na nitidez da tela.
+  function escrever(plots, t, proximo) {
+    const c = letras.getContext('2d'); const z = camera.z * nitido;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, letras.width, letras.height);
+    c.setTransform(z, 0, 0, z, (origemX / dpr) * nitido, (origemY / dpr) * nitido);
+    const nome = lerEstado().fazendeiro?.fazenda;
+    if (nome) gravar(c, nome, -76, -217.5, 84, 13);
+    if (proximo) {
+      const m = icone('moeda'); const y = proximo.y - 15.5; const k = Math.max(1, 0.95 / camera.z);
+      const w = gravar(c, textos.preco(), proximo.x + 8 * k, y, 58 * k, 14 * k);
+      if (m) c.drawImage(m, proximo.x + 8 * k - w / 2 - 17 * k, y - 8 * k, 15 * k, 15 * k);
+    }
     plots.forEach((plot, i) => {
       if (!plot.crop) return;
       const { x, y } = centro(CELULAS[i]);
@@ -559,12 +607,13 @@
     ({ campo, lerEstado, textos } = opcoes); avisar = opcoes;
     tela = document.createElement('canvas'); tela.className = 'mundo'; tela.setAttribute('aria-hidden', 'true');
     letreiros = document.createElement('div'); letreiros.className = 'letreiros'; letreiros.setAttribute('aria-hidden', 'true');
-    campo.prepend(tela); campo.append(letreiros);
+    letras = document.createElement('canvas'); letras.className = 'mundo letras'; letras.setAttribute('aria-hidden', 'true');
+    campo.prepend(tela, letras); campo.append(letreiros);
     ctx = tela.getContext('2d', { alpha: false });
     ligarToques();
     new ResizeObserver(medir).observe(campo);
     // as fontes chegam depois: refaz as placas com a letra certa
-    document.fonts?.load('800 13px Grandstander').then(() => { nomePintado = null; });
+    document.fonts?.load("700 13px 'Pixelify Sans'").then(() => { nomePintado = null; });
     requestAnimationFrame(quadro);
   }
 

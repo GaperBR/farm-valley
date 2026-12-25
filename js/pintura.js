@@ -97,6 +97,25 @@
     f.drawImage(origem, 0, 0);
     return fim;
   }
+  // Reduz uma pintura a pixel art: poucos pixels, borda seca e tons em degraus.
+  function pixelar(origem, w, h) {
+    let atual = origem;
+    // reduz pela metade várias vezes, para cada pixel ser a média do que havia ali
+    while (atual.width > w * 2 && atual.height > h * 2) { const meia = novaTela(atual.width / 2, atual.height / 2); meia.getContext('2d').drawImage(atual, 0, 0, meia.width, meia.height); atual = meia; }
+    const fim = novaTela(w, h);
+    const f = fim.getContext('2d', { willReadFrequently: true });
+    f.drawImage(atual, 0, 0, fim.width, fim.height);
+    const dados = f.getImageData(0, 0, fim.width, fim.height); const d = dados.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const a = d[i + 3];
+      d[i + 3] = a > 125 ? 255 : a > 34 ? 77 : 0; // cheio, sombra ou nada
+      // um pouco mais de contraste e cor, que a média apaga
+      const m = (d[i] + d[i + 1] + d[i + 2]) / 3;
+      for (let k = 0; k < 3; k++) { const v = d[i + k] + (d[i + k] - m) * 0.03 + (d[i + k] - 128) * 0.06; d[i + k] = Math.round(v / 12) * 12; }
+    }
+    f.putImageData(dados, 0, 0);
+    return fim;
+  }
   function peca(chave, [x0, y0, x1, y1], pintar, { sombra, contorno = 0.9, k = NITIDEZ } = {}) {
     if (guardadas.has(chave)) return guardadas.get(chave);
     const w = (x1 - x0) * k; const h = (y1 - y0) * k;
@@ -520,14 +539,15 @@
       const rnd = sorteio(4); for (let i = 0; i < 16; i++) { const [x, y] = P3(-8 + rnd() * 16, -6 + i * 0.8, 15); const cor = ['#e8301f', '#ffc81f', '#6cba45'][i % 3]; bola(c, x, y, 3, volume(c, x, y, 3, clara(cor, 0.5), cor, escura(cor, 0.3))); }
     }, { sombra: sombraOval(19, 7, 4, 3) });
   }
-  function placa(texto) {
-    return peca(`placa|${texto}`, [-46, -44, 46, 6], (c) => {
-      c.font = '800 13px Grandstander, sans-serif';
+  // Com a letra 0, a placa sai em branco: a cena escreve por cima, nítido.
+  function placa(texto, letra = 1) {
+    return peca(`placa|${texto}|${letra}`, [-46, -44, 46, 6], (c) => {
+      c.font = "700 13px 'Pixelify Sans', sans-serif";
       const w = Math.max(26, Math.min(42, c.measureText(texto).width / 2 + 13));
       for (const x of [-w * 0.6, w * 0.6]) { ret(c, x - 2, -20, 4, 21, '#7c4d26'); ret(c, x - 2, -20, 1.4, 21, '#b98349'); }
       c.fillStyle = degrade(c, 0, -40, 0, -16, '#dba765', '#b97b42'); c.beginPath(); c.roundRect(-w, -40, w * 2, 25, 4); c.fill();
       for (const y of [-32, -24]) risco(c, [[-w + 4, y], [w - 4, y + 0.6]], 'rgba(90,50,20,.32)', 0.9); bola(c, -w + 4, -36, 1.2, '#6d4322'); bola(c, w - 4, -36, 1.2, '#6d4322');
-      c.textAlign = 'center'; c.fillStyle = '#fff4d6'; c.strokeStyle = TINTA; c.lineWidth = 3; c.lineJoin = 'round'; c.strokeText(texto, 0, -23, w * 2 - 8); c.fillText(texto, 0, -23, w * 2 - 8);
+      if (letra) { c.textAlign = 'center'; c.fillStyle = '#fff4d6'; c.strokeStyle = TINTA; c.lineWidth = 3; c.lineJoin = 'round'; c.strokeText(texto, 0, -23, w * 2 - 8); c.fillText(texto, 0, -23, w * 2 - 8); }
     }, { sombra: sombraOval(22, 5, 4, 1) });
   }
 
@@ -638,5 +658,5 @@
     return tela;
   }
 
-  root.Pintura = { TINTA, MEIA, ESTACAO, ALTAS, sorteio, clara, escura, mistura, poli, bola, risco, curva, degrade, novaTela, contornar, por, peca, losango, terra, plantacao, arvore, moita, flores, pedra, toco, casa, celeiro, galinheiro, barraca, poco, espantalho, feno, cerca, caixote, placa, vaca, galinha, cachorro, pato, grama, terreiro, lago, paisagem };
+  root.Pintura = { TINTA, MEIA, ESTACAO, ALTAS, sorteio, clara, escura, mistura, poli, bola, risco, curva, degrade, novaTela, contornar, pixelar, por, peca, losango, terra, plantacao, arvore, moita, flores, pedra, toco, casa, celeiro, galinheiro, barraca, poco, espantalho, feno, cerca, caixote, placa, vaca, galinha, cachorro, pato, grama, terreiro, lago, paisagem };
 })(globalThis);

@@ -10,35 +10,22 @@
 /* a chuva, a neve e a luz já são pintadas na cena */
 .fazenda .clima { display: none; }
 
-/* ---- pessoas na historinha e na criação ---- */
-.pessoa, .abertura svg { overflow: visible; }
-.perna { transform-box: fill-box; transform-origin: 50% 0; }
-.corpo { transform-origin: 30px 80px; }
-.cabeca { transform-origin: 30px 46px; }
-.respira .corpo { animation: respirar 2.6s ease-in-out infinite; }
-.olho { transform-box: fill-box; transform-origin: center; animation: piscar 4.6s infinite; }
-@keyframes respirar { 50% { transform: scaleY(1.018); } }
-@keyframes piscar { 0%, 95%, 100% { transform: none; } 97.5% { transform: scaleY(.1); } }
-.andando .perna.e { animation: passo .42s ease-in-out infinite; }
-.andando .perna.d { animation: passo .42s ease-in-out -.21s infinite; }
-.andando .corpo { animation: balancar .21s ease-in-out infinite alternate; }
-.andando .braco { animation: passo .42s ease-in-out -.21s infinite; }
-.andando .braco.tras, .andando .braco.e { animation-delay: 0s; }
-@keyframes passo { 0%, 100% { transform: rotate(24deg); } 50% { transform: rotate(-24deg); } }
-@keyframes balancar { to { transform: translateY(-1.6px); } }
-.mexendo .braco.d { animation: mexer .3s ease-in-out infinite alternate; }
-.mexendo .corpo { transform: rotate(6deg); animation: none; }
-@keyframes mexer { from { transform: rotate(-78deg); } to { transform: rotate(-22deg); } }
-.regando .braco.d { animation: regar .5s ease-in-out infinite alternate; }
-@keyframes regar { from { transform: rotate(-48deg); } to { transform: rotate(-34deg); } }
-.carregando .braco { transform: rotate(180deg); animation: none !important; }
+/* ---- pixel art na historinha e na criação ---- */
+.pessoa { overflow: visible; }
+.px, .mundo { image-rendering: pixelated; }
+.letras { image-rendering: auto; pointer-events: none; }
+.respira { animation: respirar 1.5s steps(2, jump-none) infinite alternate; }
+@keyframes respirar { to { transform: translateY(1.7px); } }
+.alterna .pose { animation: pose .5s step-end infinite; }
+.alterna .dois { animation-delay: -.25s; }
+@keyframes pose { 50% { visibility: hidden; } }
 
 /* ---- historinha ---- */
 .abertura[open] { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border-radius: 0; overflow: hidden; background: #0c2c19; display: grid; }
 .quadro { position: absolute; inset: 0; animation: surgir .7s ease-out; }
-.quadro > svg { width: 100%; height: 100%; display: block; animation: aproximar 11s ease-out both; }
+.quadro svg { overflow: visible; }
+.quadro > svg { width: 100%; height: 100%; display: block;  }
 @keyframes surgir { from { opacity: 0; } }
-@keyframes aproximar { from { transform: scale(1.09); } }
 .narracao {
   position: absolute; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); translate: -50% 0; width: min(640px, calc(100vw - 24px));
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 16px; padding: 13px 14px 16px 18px; border: 3px solid var(--contorno); border-radius: 18px;
@@ -63,7 +50,7 @@
 @keyframes vai { from { transform: translateX(-190px); } to { transform: translateX(210px); } }
 .embora { animation: embora 9s ease-in both; }
 @keyframes embora { to { transform: translate(150px, -58px) scale(.55); } }
-.sacode { animation: sacode .3s ease-in-out infinite alternate; }
+.sacode { animation: sacode .3s step-end infinite alternate; }
 @keyframes sacode { to { transform: translateY(-2.5px); } }
 .brilho { animation: brilho 2.4s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
 @keyframes brilho { to { opacity: .45; transform: scale(1.12); } }
@@ -73,8 +60,8 @@
 .palco { position: relative; display: grid; justify-items: center; align-items: end; height: clamp(190px, 33dvh, 330px); overflow: hidden; background: #86b93a; border-bottom: 4px solid var(--contorno); }
 .palco > svg:first-child { position: absolute; inset: 0; width: 100%; height: 100%; }
 .modelo-vivo { position: absolute; inset: 0; }
-.palco .pessoa { position: absolute; left: 50%; bottom: 8px; translate: -50% 0; filter: drop-shadow(1.5px 0 0 #3b2212) drop-shadow(-1.5px 0 0 #3b2212) drop-shadow(0 1.5px 0 #3b2212) drop-shadow(0 -1.5px 0 #3b2212); width: auto; height: calc(100% - 22px); }
-.palco .pessoa > ellipse:first-of-type { display: none; }
+/* o retrato tem folga em volta: 93% da altura é onde ficam os pés */
+.modelo-vivo canvas { position: absolute; left: 50%; bottom: 0; height: 122%; translate: -50% 0; }
 .palco .girar { border: 3px solid var(--contorno); color: #fff; position: absolute; bottom: 16px; width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(#f2b23c, #d9822a); box-shadow: var(--relevo); display: grid; place-items: center; }
 .girar.esq { left: calc(50% - 150px); }
 .girar.dir { right: calc(50% - 150px); }
@@ -97,7 +84,10 @@
 .grupo .tinta[aria-pressed=true], .grupo .modelo[aria-pressed=true] { box-shadow: 0 0 0 2px var(--papel), 0 0 0 5px var(--contorno); }
 .modelo { width: 78px; padding: 6px 2px 5px; background: #f3d9a3; box-shadow: inset 0 0 0 2px #c08a4c; display: grid; justify-items: center; align-content: start; gap: 2px; font-size: 13px; line-height: 1.15; overflow: hidden; }
 .modelo i { display: block; width: 62px; height: 62px; }
-.modelo svg { width: 100%; height: 100%; display: block; overflow: hidden; }
+.modelo i { overflow: hidden; position: relative; }
+.modelo canvas { position: absolute; left: 50%; translate: -50% 0; }
+.modelo .busto canvas { height: 225%; top: -46%; }
+.modelo .inteiro canvas { height: 128%; top: -21%; }
 .modelo[aria-pressed=true] { background: var(--placa); }
 .pronto-criador { padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); display: flex; gap: 10px; background: var(--papel); border-top: 3px solid var(--contorno); }
 .pronto-criador .botao { flex: 1; min-height: 52px; font: 800 1.2rem/1.1 var(--placar); }
@@ -106,7 +96,7 @@
 @media (min-width: 760px) {
   .criador { grid-template: minmax(0, 1fr) auto / minmax(0, 5fr) minmax(0, 6fr); }
   .palco { grid-row: 1 / 3; height: auto; border-bottom: 0; border-right: 4px solid var(--contorno); }
-  .palco .pessoa { height: min(58%, 440px); bottom: 7%; }
+  .modelo-vivo canvas { height: min(80%, 620px); bottom: 4%; }
   .palco .girar { bottom: 14%; }
   .opcoes-criador { padding: 26px 28px; }
   .pronto-criador { padding-inline: 28px; }
