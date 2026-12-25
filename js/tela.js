@@ -481,7 +481,7 @@
       const up = demand < 0.9 || R.rising(crop.id, t);
       setClass(trend, up ? 'sobe' : 'desce');
       setText(trend, up ? '▲ subindo' : '▼ caindo');
-      setText(info, demand < 0.9 ? 'Procura baixa, você vendeu muito' : `${plural(n, 'caixa', 'caixas')} no celeiro`);
+      setText(info, demand < 0.9 ? 'Procura baixa agora' : n ? `${fmt(n)} no celeiro` : 'Nenhuma no celeiro');
       button.disabled = !n;
       html(button, n ? `Vender ${fmt(n)}<br>+${fmt(coins)}` : 'Sem caixas');
     }
@@ -537,7 +537,7 @@
     const others = R.candidates(state).map((m) => `<article class="placa melhoria" data-id="${m.id}">${A.face(m.id)}<div><h3>${m.name}</h3>${tastes(m)}<p>Melhor na ${m.good}</p></div>
       <button type="button" class="botao" data-k="${m.id}:contratar" data-hire="1" ${state.coins < cost ? 'disabled' : ''} aria-label="Contratar ${m.name} por ${fmt(cost)} moedas">${coin()}${fmt(cost)}</button></article>`).join('');
     const nobody = state.helpers.length && !state.helpers.some((h) => h.task === 'lavoura');
-    htmlKeepingFocus($('equipe'), `<div class="resumo"><h2>Sua equipe</h2><p>${nobody ? '<b>Ninguém está na lavoura, então só você colhe.</b> ' : ''}A lavoura colhe e replanta, a rega acelera o que demora mais e a feira vende o que rende mais. A estrela marca a tarefa em que a pessoa é melhor.</p></div>
+    htmlKeepingFocus($('equipe'), `<div class="resumo"><p>${nobody ? '<b>Ninguém está na lavoura, então só você colhe.</b> ' : ''}A lavoura colhe e replanta, a rega acelera o que demora mais e a feira vende o que rende mais. A estrela marca a tarefa em que a pessoa é melhor.</p></div>
       ${crew}${others ? `<div class="resumo"><h2>Para contratar</h2></div>${others}` : ''}`);
   }
   $('equipe').addEventListener('click', (e) => {
@@ -561,6 +561,7 @@
     setText($('moedas'), fmt(state.coins));
     const used = R.stored(state);
     setText($('caixas'), `${fmt(used)}/${R.capacity(state)}`);
+    $('nivel').style.width = `${Math.min(100, (used / R.capacity(state)) * 100)}%`;
     $('estoque').classList.toggle('cheio', used >= R.capacity(state));
   }
 
@@ -581,25 +582,55 @@
     draw();
   });
 
-  const wide = matchMedia('(min-width: 1000px)');
-  let view = 'fazenda';
+  // As telas abrem como janelas sobre a fazenda, que continua viva atrás.
+  const VIEWS = { fazenda: '', feira: 'Feira', colecao: 'Sementes', equipe: 'Equipe', melhorias: 'Melhorias' };
+  let opener = null;
   function show(name) {
-    view = name;
-    // No computador a fazenda está sempre visível, e a banca mostra feira ou melhorias.
-    const shown = wide.matches && view === 'fazenda' ? 'feira' : view;
-    document.body.dataset.view = shown;
-    for (const b of $('abas').children) b.setAttribute('aria-current', String(b.dataset.go === shown));
+    document.body.dataset.view = name;
+    $('banca-titulo').textContent = VIEWS[name];
+    for (const b of $('abas').children) b.setAttribute('aria-expanded', String(b.dataset.go === name));
+    if (name !== 'fazenda') document.querySelector('.rolagem').scrollTop = 0;
+  }
+  function closeView() {
+    show('fazenda');
+    opener?.focus({ preventScroll: true });
+    opener = null;
   }
   $('abas').addEventListener('click', (e) => {
-    const go = e.target.closest('button')?.dataset.go;
-    if (go) { show(go); draw(); }
+    const button = e.target.closest('button');
+    if (!button) return;
+    if (document.body.dataset.view === button.dataset.go) return closeView();
+    opener = button;
+    show(button.dataset.go);
+    draw();
+    $('fechar').focus({ preventScroll: true });
   });
-  wide.addEventListener('change', () => show(view));
+  $('fechar').addEventListener('click', closeView);
+  $('veu').addEventListener('click', closeView);
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && document.body.dataset.view !== 'fazenda' && !document.querySelector('dialog[open]')) closeView();
+  });
+
+  // Avisa na barra o que dá para fazer agora.
+  function drawBadges() {
+    const badge = {
+      feira: R.stored(state),
+      colecao: 0,
+      equipe: +(R.candidates(state).length > 0 && state.coins >= R.upgradeCost(state, 'ajudante')),
+      melhorias: R.UPGRADES.filter((u) => u.id !== 'ajudante' && state.up[u.id] < u.max && state.coins >= R.upgradeCost(state, u.id)).length,
+    };
+    for (const b of $('abas').children) {
+      const n = badge[b.dataset.go];
+      b.lastElementChild.hidden = !n;
+      setText(b.lastElementChild, n > 99 ? '99+' : String(n));
+    }
+  }
 
   function draw() {
     const t = now();
     drawSky(t);
     drawTop();
+    drawBadges();
     drawGoal();
     for (let i = 0; i < R.MAX_PLOTS; i++) drawPlot(i, t);
     drawSeeds();

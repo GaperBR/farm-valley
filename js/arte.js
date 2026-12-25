@@ -87,6 +87,8 @@
     estaca: `<path d="M44 8H56V84L50 96L44 84Z" fill="#c9975a"/><path d="M50 8H56V84L50 96Z" fill="#97683a"/><path d="M34 40C44 48 56 48 66 40M34 52C44 60 56 60 66 52" fill="none" stroke="#fff2cf" stroke-width="7" stroke-linecap="round"/>`,
     estrela: '<path d="M50 6L63 36L95 39L71 61L78 93L50 76L22 93L29 61L5 39L37 36Z" fill="#ffc21f" stroke="#c98a12" stroke-width="5" stroke-linejoin="round"/>',
     estrelavazia: '<path d="M50 6L63 36L95 39L71 61L78 93L50 76L22 93L29 61L5 39L37 36Z" fill="#e2ddd0" stroke="#b9b1a0" stroke-width="5" stroke-linejoin="round"/>',
+    feira: `<path d="M16 40H84V88H16Z" fill="#b9733a"/><path d="M16 60H84V88H16Z" fill="#8f5226"/>${dot(32, 56, 9, '#e0342b')}${dot(49, 55, 9, '#ffa53d')}${dot(66, 56, 9, '#6dbb45')}<path d="M10 14H90L96 38C96 48 80 48 78 38C78 48 60 48 59 38C59 48 41 48 41 38C40 48 22 48 22 38C20 48 4 48 4 38Z" fill="#fff"/><path d="M26 14H42L41 38C40 48 22 48 22 38ZM58 14H74L78 38C78 48 60 48 59 38Z" fill="#d7372c"/>`,
+    martelo: `<path d="M44 40L58 46L38 94C34 98 26 95 27 88Z" fill="#c98a4b"/><path d="M52 44L58 46L38 94C35 96 32 96 30 94Z" fill="#8f5226"/><path d="M26 16L78 38L70 56L18 34C14 28 18 16 26 16Z" fill="#9fb0ba"/><path d="M26 16L78 38L75 45L20 22C22 18 24 16 26 16Z" fill="#dbe5ea"/><path d="M78 36L92 48L78 60L68 55Z" fill="#7d8f9a"/>`,
     moeda: `${dot(50, 52, 42, '#c98a12')}${dot(50, 47, 42, '#ffcf33')}<circle cx="50" cy="47" r="31" fill="none" stroke="#e0a21b" stroke-width="6"/>${at(50, 68, 1.2, leaf(-30, 34, 10, '#c98a12') + leaf(30, 34, 10, '#c98a12'))}`,
   };
 
