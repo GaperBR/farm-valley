@@ -14,9 +14,9 @@
 </head>
 <body data-view="fazenda">
 <header class="topo">
-  <h1>Farm Valley</h1>
+  <h1 class="sr">Farm Valley</h1>
   <p class="saldo" id="saldo"><span data-icon="moeda"></span><b id="moedas">0</b><span class="sr">moedas</span></p>
-  <p class="estoque" id="estoque"><span data-icon="celeiro"></span><span><span class="sr">Celeiro: </span><b id="caixas">0/20</b></span></p>
+  <p class="estoque" id="estoque"><span data-icon="celeiro"></span><span><span class="sr">Celeiro: </span><b id="caixas">0/20</b></span><i class="nivel" id="nivel"></i></p>
   <button id="abrir-menu" class="menu" type="button" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
 </header>
 
@@ -34,20 +34,25 @@
   <div class="sementes" id="sementes" role="group" aria-label="Escolha o que plantar"></div>
 </main>
 
-<section class="banca" id="banca" aria-label="Feira, sementes, equipe e melhorias">
-  <div class="toldo" aria-hidden="true"></div>
+<div class="veu" id="veu"></div>
+<section class="banca" id="banca" aria-labelledby="banca-titulo">
+  <header class="letreiro">
+    <h2 id="banca-titulo"></h2>
+    <button type="button" class="fechar" id="fechar" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button>
+  </header>
+  <div class="rolagem">
   <div class="placas" id="feira"></div>
   <div class="placas" id="colecao"></div>
   <div class="placas" id="equipe"></div>
   <div class="placas" id="melhorias"></div>
+  </div>
 </section>
 
 <nav class="abas" id="abas" aria-label="Telas">
-  <button type="button" data-go="fazenda">Fazenda</button>
-  <button type="button" data-go="feira">Feira</button>
-  <button type="button" data-go="colecao">Sementes</button>
-  <button type="button" data-go="equipe">Equipe</button>
-  <button type="button" data-go="melhorias">Melhorias</button>
+  <button type="button" data-go="feira"><span data-icon="feira"></span>Feira<i></i></button>
+  <button type="button" data-go="colecao"><span data-icon="selecao"></span>Sementes<i></i></button>
+  <button type="button" data-go="equipe"><span data-icon="ajudante"></span>Equipe<i></i></button>
+  <button type="button" data-go="melhorias"><span data-icon="martelo"></span>Melhorias<i></i></button>
 </nav>
 
 <p class="aviso" id="aviso" role="status"></p>
