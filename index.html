@@ -10,6 +10,7 @@
 <link rel="icon" href="icons/icone-192.png">
 <link rel="apple-touch-icon" href="icons/icone-192.png">
 <link rel="stylesheet" href="css/jogo.css">
+<link rel="stylesheet" href="css/cena.css">
 </head>
 <body data-view="fazenda">
 <header class="topo">
@@ -25,7 +26,10 @@
     <button type="button" class="alerta" id="alerta" hidden></button>
     <div class="objetivo" id="objetivo"></div>
   </div>
-  <div class="campo" id="campo"></div>
+  <svg class="terreno" aria-hidden="true" focusable="false"></svg>
+  <div class="cena"><div class="campo" id="campo"></div></div>
+  <div class="gente" aria-hidden="true"></div>
+  <div class="luz" aria-hidden="true"></div>
   <div class="clima" aria-hidden="true"></div>
   <div class="sementes" id="sementes" role="group" aria-label="Escolha o que plantar"></div>
 </main>
@@ -106,10 +110,14 @@
   <p>O jogo salva sozinho neste aparelho.</p>
   <div class="opcoes">
     <button type="button" class="botao claro" id="som" aria-pressed="true">Som ligado</button>
+    <button type="button" class="botao claro" id="visual">Mudar o fazendeiro</button>
+    <button type="button" class="botao claro" id="historia">Ver a historinha</button>
     <button type="button" class="botao claro" id="recomecar">Recomeçar do zero</button>
   </div>
   <form method="dialog"><button class="botao">Continuar jogando</button></form>
 </dialog>
+
+<dialog id="abertura" class="abertura" aria-label="Abertura do jogo"></dialog>
 
 <dialog id="outra-aba" aria-labelledby="outra-titulo">
   <h2 id="outra-titulo">Jogo aberto em outra aba</h2>
@@ -117,9 +125,13 @@
 </dialog>
 
 <script src="js/regras.js"></script>
+<script src="js/personagem.js"></script>
+<script src="js/cenario.js"></script>
 <script src="js/arte.js"></script>
 <script src="js/virada.js"></script>
 <script src="js/telavirada.js"></script>
+<script src="js/cena.js"></script>
+<script src="js/abertura.js"></script>
 <script src="js/tela.js"></script>
 </body>
 </html>

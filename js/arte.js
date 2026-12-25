@@ -91,23 +91,6 @@
   };
 
   // Pele, chapéu, fita e cabelo de cada ajudante. Sem chapéu, usa lenço.
-  const FACES = {
-    cida: ['#8a5433', null, '#d7372c', '#2a1a12'], tiao: ['#5f3822', '#f6cf6c', '#17649b', '#1b120d'],
-    jurema: ['#a8683f', '#e09a4a', '#2f7436', '#1b120d'], bento: ['#e5ac82', '#7a4a2a', '#ffc928', '#8c5a31'],
-    zeca: ['#c98a5c', '#f6cf6c', '#d7372c', '#3a2317'], nair: ['#d9a077', null, '#e5457f', '#cfc6b8'],
-    raimundo: ['#6d412b', '#b4783f', '#f4efe6', '#e8e2d6'], iara: ['#b5764a', '#8fc05a', '#7b3fa0', '#1b120d'],
-  };
-  function face(id) {
-    const [skin, hat, band, hair] = FACES[id];
-    const long = ['cida', 'jurema', 'nair', 'iara'].includes(id);
-    const top = hat
-      ? `<ellipse cx="50" cy="42" rx="44" ry="11" fill="${hat}"/><path d="M27 40C27 8 73 8 73 40C60 46 40 46 27 40Z" fill="${hat}"/><path d="M27 34C40 41 60 41 73 34V40C60 47 40 47 27 40Z" fill="${band}"/>`
-      : `<path d="M22 50C18 14 82 14 78 50C66 34 34 34 22 50Z" fill="${band}"/>${dot(38, 28, 3, '#fff')}${dot(52, 22, 3, '#fff')}${dot(64, 30, 3, '#fff')}`;
-    return `${long ? `<path d="M24 46H76L80 84C70 92 30 92 20 84Z" fill="${hair}"/>` : ''}<path d="M20 100C22 84 78 84 80 100Z" fill="${band}"/>
-      <ellipse cx="50" cy="60" rx="25" ry="27" fill="${skin}"/>${long ? '' : `<path d="M34 72C42 66 58 66 66 72C62 76 38 76 34 72Z" fill="${hair}"/>`}
-      ${dot(41, 58, 3.2, '#2a1a12')}${dot(59, 58, 3.2, '#2a1a12')}<path d="M42 ${long ? 71 : 78}Q50 ${long ? 78 : 83} 58 ${long ? 71 : 78}" fill="none" stroke="#2a1a12" stroke-width="3" stroke-linecap="round"/>${top}`;
-  }
-
   const SPROUT = [[27, 48], [73, 48], [27, 84], [73, 84]]
     .map(([x, y]) => at(x, y, 0.62, leaf(-42, 26, 9, '#8ed35a') + leaf(42, 26, 9, '#6dbb45'))).join('');
 
@@ -116,7 +99,7 @@
   root.Arte = {
     icon: (id) => svg(ICON[id], 'icone'),
     plant: (id) => svg(FIELD[id], 'planta'),
-    face: (id) => svg(face(id), 'icone'),
+    face: (id) => root.Personagem.desenhar(root.Personagem.EQUIPE[id], { busto: true }),
     sprout: () => svg(SPROUT, 'planta'),
   };
 })(globalThis);

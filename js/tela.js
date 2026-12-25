@@ -4,7 +4,7 @@
 
   const R = globalThis.Regras;
   const A = globalThis.Arte;
-  const { TelaVirada } = globalThis;
+  const { TelaVirada, Cena, Abertura } = globalThis;
   const KEY = 'farm-valley:save';
   const PREFS = 'farm-valley:som';
   const OWNER = 'farm-valley:aba';
@@ -335,6 +335,7 @@
     tick();
     const result = R.touch(state, i, tool, now());
     if (result.ok) {
+      Cena.agir(i, result.did);
       if (result.born) births.push(...result.born);
       play(result.did === 'plan' ? 'plant' : result.did);
       if (result.did === 'harvest') float(i, 'voo', result.coins ? `+${fmt(result.coins)}` : '+1 caixa');
@@ -608,6 +609,7 @@
     drawCollection();
     drawTeam(t);
     drawAlert(t);
+    Cena.atualizar();
   }
 
   // ---- tempo ----
@@ -645,7 +647,7 @@
       save();
     } else if (!document.hidden) {
       births.push(...report.born);
-      for (const { index, helper } of report.jobs) float(index, 'chapeu', A.face(helper));
+      for (const { index, helper } of report.jobs) Cena.ajudou(index, helper);
     }
   }
 
@@ -695,15 +697,35 @@
     $('menu').close();
     show('fazenda');
     draw();
+    openStory();
   });
+
+  // ---- historinha e criação do fazendeiro ----
+  function openStory(options) {
+    Abertura.abrir({
+      inicial: state.fazendeiro,
+      som: () => soundOn,
+      ...options,
+      aoPronto(fazendeiro) {
+        if (stopped) return;
+        state.fazendeiro = fazendeiro;
+        save();
+        draw();
+      },
+    });
+  }
+  $('visual').addEventListener('click', () => { $('menu').close(); openStory({ so: 'criar' }); });
+  $('historia').addEventListener('click', () => { $('menu').close(); openStory({ so: 'historia' }); });
 
   // ---- início ----
   document.querySelectorAll('[data-icon]').forEach((el) => { el.innerHTML = A.icon(el.dataset.icon); });
+  Cena.iniciar({ fazenda: $('fazenda'), campo: $('campo'), lerEstado: () => state });
   show('fazenda');
   tick();
   save();
   draw();
   if (unreadable) toast('Não consegui ler o jogo salvo. Guardei uma cópia e comecei outra fazenda.');
+  if (!state.fazendeiro) openStory();
   setInterval(() => { if (!document.hidden) { tick(); draw(); showBirth(); } }, 250);
   setInterval(() => { if (!document.hidden) { tick(); save(); } }, 10000);
   document.addEventListener('visibilitychange', () => { tick(); save(); draw(); });
