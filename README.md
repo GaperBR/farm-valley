@@ -27,13 +27,17 @@ Para colocar no ar com o GitHub Pages: **Settings → Pages → Deploy from a br
 | `js/regras.js` | Plantas, preços, melhorias, objetivos e a passagem do tempo. Não depende da tela. |
 | `js/virada.js` | Regras do minuto de ação. Não depende da tela. |
 | `js/telavirada.js` | Tela do minuto de ação. |
+| `js/personagem.js` | Desenho das pessoas: o fazendeiro personalizado e a equipe. |
+| `js/pintura.js` | Peças pintadas da fazenda (casas, plantas, bichos, chão) e a redução para pixel art. |
+| `js/cena.js` | A fazenda viva: câmera, toques nos canteiros, gente trabalhando, luz e tempo. |
+| `js/abertura.js` | Título, historinha e criação do fazendeiro. |
 | `js/arte.js` | Desenhos em SVG. |
 | `js/tela.js` | Interface, toques, som e jogo salvo. |
 | `tests/` | Testes das regras. |
 
 A duração do clima (`SPELL`) e das estações (`SEASON`) e as chances de cada tempo ficam no começo de `js/regras.js`. O sorteio usa um número guardado no save, então o cálculo com o jogo fechado dá sempre o mesmo resultado.
 
-Para criar uma planta, acrescente uma linha em `CROPS` (`js/regras.js`) e os desenhos em `FIELD` e `ICON` (`js/arte.js`). A barra de sementes tem lugar para seis plantas; com mais, ajuste `.sementes` no CSS.
+Para criar uma planta, acrescente uma linha em `CROPS` (`js/regras.js`) e os desenhos em `FIELD` e `ICON` (`js/arte.js`) e em `plantacao` (`js/pintura.js`). A barra de sementes tem lugar para seis plantas; com mais, ajuste `.sementes` no CSS.
 
 Testes (Node 22 ou mais novo, sem dependências):
 
