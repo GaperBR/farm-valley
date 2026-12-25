@@ -542,7 +542,7 @@
   // Com a letra 0, a placa sai em branco: a cena escreve por cima, nítido.
   function placa(texto, letra = 1) {
     return peca(`placa|${texto}|${letra}`, [-46, -44, 46, 6], (c) => {
-      c.font = "700 13px 'Pixelify Sans', sans-serif";
+      c.font = "400 15px 'Jersey 15', sans-serif";
       const w = Math.max(26, Math.min(42, c.measureText(texto).width / 2 + 13));
       for (const x of [-w * 0.6, w * 0.6]) { ret(c, x - 2, -20, 4, 21, '#7c4d26'); ret(c, x - 2, -20, 1.4, 21, '#b98349'); }
       c.fillStyle = degrade(c, 0, -40, 0, -16, '#dba765', '#b97b42'); c.beginPath(); c.roundRect(-w, -40, w * 2, 25, 4); c.fill();

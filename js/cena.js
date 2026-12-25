@@ -410,15 +410,15 @@
     const k = (agora - plot.plantedAt) / (plot.readyAt - plot.plantedAt);
     return k < 0.18 ? 0 : k < 0.55 ? 1 : 2;
   }
-  function pilula(c, x, y, texto, { fundo = 'rgba(48,26,12,.82)', cor = '#fff', letra = 12 } = {}) {
-    const k = 1 / camera.z; c.font = `700 ${letra * k}px ${LETRA}`;
+  function pilula(c, x, y, texto, { fundo = 'rgba(48,26,12,.82)', cor = '#fff', letra = 14 } = {}) {
+    const k = 1 / camera.z; c.font = `400 ${letra * k}px ${LETRA}`;
     const w = c.measureText(texto).width + 11 * k; const h = (letra + 6) * k;
     c.fillStyle = fundo; c.beginPath(); c.roundRect(x - w / 2, y - h / 2, w, h, h / 2.4); c.fill();
     c.fillStyle = cor; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(texto, x, y + 0.5 * k); c.textBaseline = 'alphabetic';
   }
-  const LETRA = "'Pixelify Sans', sans-serif";
+  const LETRA = "'Jersey 15', sans-serif";
   function gravar(c, texto, x, y, cabe, tamanho) {
-    c.font = `700 ${tamanho}px ${LETRA}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = tamanho * 0.26; c.strokeStyle = D.TINTA; c.fillStyle = '#fff4d6';
+    c.font = `400 ${tamanho}px ${LETRA}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = tamanho * 0.26; c.strokeStyle = D.TINTA; c.fillStyle = '#fff4d6';
     c.strokeText(texto, x, y, cabe); c.fillText(texto, x, y, cabe);
     return Math.min(cabe, c.measureText(texto).width);
   }
@@ -483,10 +483,10 @@
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, letras.width, letras.height);
     c.setTransform(z, 0, 0, z, (origemX / dpr) * nitido, (origemY / dpr) * nitido);
     const nome = lerEstado().fazendeiro?.fazenda;
-    if (nome) gravar(c, nome, -76, -217.5, 84, 13);
+    if (nome) gravar(c, nome, -76, -217.5, 80, 15);
     if (proximo) {
       const m = icone('moeda'); const y = proximo.y - 15.5; const k = Math.max(1, 0.95 / camera.z);
-      const w = gravar(c, textos.preco(), proximo.x + 8 * k, y, 58 * k, 14 * k);
+      const w = gravar(c, textos.preco(), proximo.x + 8 * k, y, 58 * k, 16 * k);
       if (m) c.drawImage(m, proximo.x + 8 * k - w / 2 - 17 * k, y - 8 * k, 15 * k, 15 * k);
     }
     plots.forEach((plot, i) => {
@@ -613,7 +613,7 @@
     ligarToques();
     new ResizeObserver(medir).observe(campo);
     // as fontes chegam depois: refaz as placas com a letra certa
-    document.fonts?.load("700 13px 'Pixelify Sans'").then(() => { nomePintado = null; });
+    document.fonts?.load("400 15px 'Jersey 15'").then(() => { nomePintado = null; });
     requestAnimationFrame(quadro);
   }
 
