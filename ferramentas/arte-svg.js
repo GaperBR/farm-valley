@@ -61,6 +61,7 @@
   const ICON = {
     menu: '<path d="M10 14H90V32H10ZM10 41H90V59H10ZM10 68H90V86H10Z" fill="#fff0c8"/>',
     fechar: '<path d="M8 24L24 8L50 34L76 8L92 24L66 50L92 76L76 92L50 66L24 92L8 76L34 50Z" fill="#fff0c8"/>',
+    seta: '<path d="M26 6L74 50L26 94V66H8V34H26Z" fill="#fff0c8"/>',
     cadeado: '<path d="M26 48V34C26 4 74 4 74 34V48H60V36C60 22 40 22 40 36V48Z" fill="#c9c2b8"/><path d="M16 46H84V92H16Z" fill="#e8a53a"/><path d="M44 58H56V80H44Z" fill="#5a2a14"/>',
     alface: at(50, 82, 2.6, lettuce),
     milho: at(35, 113, 2.5, corn.slice(corn.indexOf('<g class="fruto"'))),

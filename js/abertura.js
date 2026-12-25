@@ -196,21 +196,20 @@
     { campo: 'corRoupa', nome: 'Cor da roupa', cores: P.ROUPAS_COR },
   ];
   const GIRO = [['frente', 1], ['lado', 1], ['costas', 1], ['lado', -1]];
-  const seta = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
   async function criar(caixaEl, { inicial, aoConfirmar, aoCancelar }) {
     let visual = P.limpar(inicial?.visual);
     let giro = 0;
     const html = await montar(() => `<form class="criador" novalidate>
       <div class="palco"><svg viewBox="150 380 700 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${fundo(...VALE)}${nuvem(300, 440, 0.7)}${nuvem(720, 420, 0.6)}${pecaEm(D.casa(false), 300, 640, 0.9)}${pecaEm(D.arvore('ipe', 2, 'primavera'), 700, 660, 1.1)}${pecaEm(D.arvore('comum', 1, 'primavera'), 800, 672, 1.2)}${pecaEm(D.arvore('comum', 3, 'primavera'), 185, 676, 1.2)}${pix(bola(0, 0, 92, '#d9b377', 20, 'stroke="#94703a" stroke-width="4"'), [-96, -24, 192, 48], 500, 762)}</svg><div class="modelo-vivo"></div>
-        <button type="button" class="sorte">Sortear</button>
-        <button type="button" class="girar esq" aria-label="Girar para a esquerda">${seta('M15 5L8 12L15 19')}</button><button type="button" class="girar dir" aria-label="Girar para a direita">${seta('M9 5L16 12L9 19')}</button></div>
+        <button type="button" class="botao claro sorte">Sortear</button>
+        <button type="button" class="menu girar esq" aria-label="Girar para a esquerda">${root.Arte.icon('seta')}</button><button type="button" class="menu girar dir" aria-label="Girar para a direita">${root.Arte.icon('seta')}</button></div>
       <div class="opcoes-criador"><h2 tabindex="-1">Quem vai cuidar da fazenda?</h2>
         <div class="nomes"><label>Seu nome<input name="nome" maxlength="16" autocomplete="off" value="${escapar(inicial?.nome || '')}" aria-describedby="erro-nome"><span id="erro-nome" role="alert"></span></label>
         <label>Nome da fazenda<input name="fazenda" maxlength="18" autocomplete="off" placeholder="Boa Esperança" value="${escapar(inicial?.fazenda || '')}"></label></div>
         ${GRUPOS.map((g) => `<fieldset class="grupo" data-campo="${g.campo}"><legend>${g.nome}</legend><div>${g.cores
     ? g.cores.map((cor, i) => `<button type="button" class="tinta" data-v="${i}" style="background:${cor}" aria-label="${g.nome} ${i + 1}"></button>`).join('')
-    : Object.entries(g.modelos).map(([v, nome]) => `<button type="button" class="modelo" data-v="${v}"><i></i><span>${nome}</span></button>`).join('')}</div></fieldset>`).join('')}
+    : Object.entries(g.modelos).map(([v, nome]) => `<button type="button" class="modelo casa" data-v="${v}"><i></i><span>${nome}</span></button>`).join('')}</div></fieldset>`).join('')}
       </div>
       <div class="pronto-criador">${aoCancelar ? '<button type="button" class="botao claro cancelar">Cancelar</button>' : ''}<button class="botao">${aoCancelar ? 'Salvar' : 'Pronto'}</button></div></form>`);
     caixaEl.innerHTML = html;
@@ -279,8 +278,8 @@
       const esta = ++vez;
       const desenho = await montar(arte);
       if (esta !== vez) return;
-      el.innerHTML = `<div class="quadro">${desenho}</div>${pular ? '<button type="button" class="pular">Pular</button>' : ''}
-        <div class="narracao" aria-live="polite"><p><span>${quem ? `<small>${quem}</small>` : ''}${escapar(texto)}</span></p><button type="button" class="botao">${botao}</button></div>`;
+      el.innerHTML = `<div class="quadro">${desenho}</div>${pular ? '<button type="button" class="botao claro pular">Pular</button>' : ''}
+        <div class="narracao placa" aria-live="polite"><p><span>${quem ? `<small>${quem}</small>` : ''}${escapar(texto)}</span></p><button type="button" class="botao">${botao}</button></div>`;
       el.querySelector('.pular')?.addEventListener('click', pular);
       const continuar = el.querySelector('.narracao button');
       continuar.addEventListener('click', seguir);

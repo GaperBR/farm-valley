@@ -31,13 +31,16 @@ Para colocar no ar com o GitHub Pages: **Settings → Pages → Deploy from a br
 | `js/pintura.js` | Peças pintadas da fazenda (casas, plantas, bichos, chão) e a redução para pixel art. |
 | `js/cena.js` | A fazenda viva: câmera, toques nos canteiros, gente trabalhando, luz e tempo. |
 | `js/abertura.js` | Título, historinha e criação do fazendeiro. |
-| `js/arte.js` | Desenhos em SVG. |
+| `js/arte.js` | Ícones, rostos e plantas em pixel art. Arquivo gerado, não edite. |
 | `js/tela.js` | Interface, toques, som e jogo salvo. |
+| `css/jogo.css`, `css/cena.css` | Layouts de PC, celular em pé e celular deitado. `--p` é o tamanho do pixel. |
+| `img/` | Molduras e botões em pixel art. Também gerados. |
+| `ferramentas/` | Desenhos de origem em SVG e o script que gera `js/arte.js` e `img/`. O jogo não carrega esta pasta. |
 | `tests/` | Testes das regras. |
 
 A duração do clima (`SPELL`) e das estações (`SEASON`) e as chances de cada tempo ficam no começo de `js/regras.js`. O sorteio usa um número guardado no save, então o cálculo com o jogo fechado dá sempre o mesmo resultado.
 
-Para criar uma planta, acrescente uma linha em `CROPS` (`js/regras.js`) e os desenhos em `FIELD` e `ICON` (`js/arte.js`) e em `plantacao` (`js/pintura.js`). A barra de sementes tem lugar para seis plantas; com mais, ajuste `.sementes` no CSS.
+Para criar uma planta, acrescente uma linha em `CROPS` (`js/regras.js`) e os desenhos em `FIELD` e `ICON` (`ferramentas/arte-svg.js`) e em `plantacao` (`js/pintura.js`). A barra de sementes tem lugar para seis plantas; com mais, ajuste `.sementes` no CSS.
 
 Testes (Node 22 ou mais novo, sem dependências):
 
@@ -45,4 +48,6 @@ Testes (Node 22 ou mais novo, sem dependências):
 npm test
 ```
 
-As fontes Grandstander e Atkinson Hyperlegible usam a licença SIL OFL, incluída em `fonts/`.
+Para refazer os desenhos (precisa do Playwright): `node ferramentas/gerar-pixels.js`.
+
+A fonte Jersey 15 usa a licença SIL OFL, incluída em `fonts/`.
