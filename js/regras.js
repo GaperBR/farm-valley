@@ -102,6 +102,33 @@
   const DEMAND_MIN = 0.6;
   const DEMAND_TAU = 8 * MIN; // ritmo em que a procura se recupera
 
+  // ---- metas ----
+  const DAY = 24 * HOUR;
+  const ORDER_PAY = 2; // um pedido paga o dobro do valor base das caixas
+  const LESSON_PAY = 1.5; // o pedido com lição paga menos, mas ensina a planta
+  // for: para que o vizinho quer as caixas.
+  const NEIGHBORS = [
+    { id: 'zefa', name: 'Dona Zefa', for: 'para o almoço de domingo' },
+    { id: 'osvaldo', name: 'Seu Osvaldo', for: 'para a padaria' },
+    { id: 'lucia', name: 'Lúcia', for: 'para a merenda da escola' },
+    { id: 'damiao', name: 'Damião', for: 'para o restaurante' },
+    { id: 'marli', name: 'Marli', for: 'para a quitanda' },
+    { id: 'ivo', name: 'Ivo', for: 'para a festa da vila' },
+  ];
+  const NEIGHBOR = Object.fromEntries(NEIGHBORS.map((n) => [n.id, n]));
+  const SEASON_ORDERS = 12;
+  const SEASON_SEEDS = 3;
+  const TROPHY_STARS = 2; // estrelas na virada para contar como meta
+  // Um troféu por estação, pelo número de metas cumpridas. bonus: quanto toda venda passa a valer a mais, para sempre.
+  const TROPHIES = [
+    null,
+    { id: 'bronze', name: 'bronze', bonus: 0.01 },
+    { id: 'bronze', name: 'bronze', bonus: 0.01 },
+    { id: 'prata', name: 'prata', bonus: 0.02 },
+    { id: 'ouro', name: 'ouro', bonus: 0.03 },
+  ];
+  const NAME_MAX = 18;
+
   const total = (counts) => Object.values(counts).reduce((a, b) => a + b, 0);
   const zeroCounts = () => Object.fromEntries(CROPS.map((c) => [c.id, 0]));
 
@@ -137,7 +164,7 @@
 
   // seed sorteia o clima: a mesma fazenda tem sempre o mesmo tempo na mesma hora.
   function newGame(now, seed = 1) {
-    return {
+    const s = {
       v: 2,
       time: now,
       epoch: now,
@@ -154,7 +181,13 @@
       turned: 0, // viradas de estação já resolvidas
       goal: 0,
       stats: { harvested: zeroCounts(), sold: 0, earned: 0, watered: 0 },
+      orders: { day: -1, list: [], total: 0 },
+      season: { n: 0, harvest: 0, orders: 0, seeds: 0, target: 0, seedTarget: 0 },
+      trophies: [], // { n, done }: estação e metas cumpridas
     };
+    s.season = newSeason(s, 0);
+    renewOrders(s, now);
+    return s;
   }
 
   // ---- clima ----
@@ -162,12 +195,17 @@
   const spellStart = (s, spell) => s.epoch + spell * SPELL;
   const seasonOf = (spell) => SEASONS[Math.floor((spell * SPELL) / SEASON) % SEASONS.length];
 
+  // Sorteio que dá sempre o mesmo número para a mesma fazenda e o mesmo n.
+  function draw(s, n) {
+    let h = Math.imul(s.seed ^ Math.imul(n, 0x9e3779b1), 0x85ebca6b);
+    h = Math.imul(h ^ (h >>> 15), 0xc2b2ae35);
+    return (h ^ (h >>> 16)) >>> 0;
+  }
+
   function weatherOf(s, spell) {
     // Os dois primeiros períodos mostram sol e chuva a quem está começando.
     if (spell < 2) return WEATHERS[spell];
-    let h = Math.imul(s.seed ^ Math.imul(spell, 0x9e3779b1), 0x85ebca6b);
-    h = Math.imul(h ^ (h >>> 15), 0xc2b2ae35);
-    let roll = ((h ^ (h >>> 16)) >>> 0) % 100;
+    let roll = draw(s, spell) % 100;
     const { odds } = seasonOf(spell);
     return WEATHERS[odds.findIndex((chance) => (roll -= chance) < 0)];
   }
@@ -214,6 +252,10 @@
   // ---- sementes ----
   const varietyKey = (a, b) => WEATHERS.map((w) => w.id).filter((id) => id === a || id === b).join('+');
   const varietyName = (id, variety) => CROP[id].name + (variety ? ` ${CROSS_NAMES[variety] || WEATHER[variety].seedName}` : '');
+  // O nome que o jogador deu, ou o de costume.
+  const seedName = (s, id, variety) => s.seeds[id].born[variety]?.name || varietyName(id, variety);
+  // Só letras, números e pontuação simples: o nome vai direto para a página.
+  const cleanName = (text) => (typeof text === 'string' ? Array.from(text.normalize('NFC').replace(/[^\p{L}\p{M}\p{N} .'-]/gu, '').replace(/\s+/g, ' ').trim()).slice(0, NAME_MAX).join('').trim() : '');
   const varietyWorth = (variety) => traits(variety).reduce((sum, t) => sum + WEATHER[t].worth, variety.includes('+') ? 1 + CROSS_BONUS : 1);
   const crossCost = (id) => CROP[id].price * 60;
   const discovered = (s) => CROPS.reduce((n, c) => n + s.seeds[c.id].have.length, 0);
@@ -223,6 +265,17 @@
   function record(s, id, variety, how, now) {
     s.seeds[id].have.push(variety);
     s.seeds[id].born[variety] = { at: now, season: seasonOf(spellAt(s, now)).id, how };
+    s.season.seeds += 1;
+  }
+
+  // Sem texto, a semente volta ao nome de costume.
+  function nameSeed(s, id, variety, text) {
+    const born = Object.hasOwn(CROP, id) && s.seeds[id].have.includes(variety) && s.seeds[id].born[variety];
+    if (!born) return false;
+    const name = cleanName(text);
+    if (name) born.name = name;
+    else delete born.name;
+    return true;
   }
 
   // A planta colhida ensina à espécie os tempos em que viveu.
@@ -238,14 +291,19 @@
     }
     const born = [];
     for (const { id } of WEATHERS) {
-      if (book.have.includes(id) || !(lived[id] >= (plot.readyAt - plot.plantedAt) * LIVED_SHARE)) continue;
-      book.learn[id] = Math.min(CROP[plot.crop].learn, book.learn[id] + (plot.terrain === 'escura' ? 2 : 1));
-      if (book.learn[id] >= CROP[plot.crop].learn) {
-        record(s, plot.crop, id, 'clima', now);
-        born.push({ id: plot.crop, variety: id });
-      }
+      if (lived[id] >= (plot.readyAt - plot.plantedAt) * LIVED_SHARE) born.push(...teach(s, plot.crop, id, plot.terrain === 'escura' ? 2 : 1, now));
     }
     return born;
+  }
+
+  // Dá experiência à espécie. Devolve a semente nova, se ela nasceu.
+  function teach(s, id, weather, points, now) {
+    const book = s.seeds[id];
+    if (book.have.includes(weather)) return [];
+    book.learn[weather] = Math.min(CROP[id].learn, book.learn[weather] + points);
+    if (book.learn[weather] < CROP[id].learn) return [];
+    record(s, id, weather, 'clima', now);
+    return [{ id, variety: weather }];
   }
 
   function chooseSeed(s, id, variety) {
@@ -268,7 +326,9 @@
   // Trabalho de crescimento, em ms sob sol e fora da estação preferida.
   const growMs = (s, id) => CROP[id].grow / (1 + 0.12 * s.up.adubo);
   const timeToGrow = (s, id, now) => finishAt(s, { crop: id, variety: s.seeds[id].use }, now, growMs(s, id)) - now;
-  const quality = (s) => 1 + 0.15 * s.up.selecao;
+  const trophyOf = (t) => TROPHIES[t.done] || null;
+  const trophyBonus = (s) => s.trophies.reduce((sum, t) => sum + (trophyOf(t)?.bonus || 0), 0);
+  const quality = (s) => (1 + 0.15 * s.up.selecao) * (1 + trophyBonus(s));
   const truckRate = (s) => (s.up.caminhao ? 0.4 + 0.1 * s.up.caminhao : 0);
   const truckPrice = (s, id, worth = 1) => Math.round(CROP[id].price * quality(s) * truckRate(s) * worth);
   const upgradeCost = (s, id) => Math.round(UPGRADE[id].base * UPGRADE[id].factor ** s.up[id]);
@@ -347,6 +407,8 @@
       return null;
     }
     s.stats.harvested[id] += 1;
+    // Planta da estação conta em dobro para a meta.
+    s.season.harvest += SEASONS[s.season.n % SEASONS.length].id === CROP[id].season ? 2 : 1;
     const born = learnFrom(s, plot, now);
     Object.assign(plot, emptyPlot(), { plan: id, terrain });
     return { id, coins, born };
@@ -480,13 +542,96 @@
     const coins = best.price * 20 * (stars + (stars - changed.length) * 2);
     s.coins += coins;
     s.turned += 1;
-    return { turn, stars, changed, coins };
+    // A virada é a última meta da estação que acabou.
+    let trophy = null;
+    if (stars >= TROPHY_STARS) {
+      let kept = s.trophies.find((t) => t.n === turn.n);
+      if (!kept) s.trophies.push(kept = { n: turn.n, done: 0 });
+      kept.done = Math.min(TROPHIES.length - 1, kept.done + 1);
+      trophy = { ...kept };
+    }
+    return { turn, stars, changed, coins, trophy };
   }
 
   function resolveLateTurns(s, now, report) {
     for (let turn = pendingTurn(s, now); turn && turn.until <= now; turn = pendingTurn(s, now)) {
       report.turns.push(finishTurn(s, teamStars(s), now));
     }
+  }
+
+  // ---- pedidos dos vizinhos ----
+  // Os dias contam da hora em que a fazenda começou.
+  const dayOf = (s, now) => Math.max(0, Math.floor((now - s.epoch) / DAY));
+  const ordersUntil = (s, now) => s.epoch + (dayOf(s, now) + 1) * DAY;
+
+  // Três pedidos novos por dia. O que não foi entregue só dá lugar aos novos.
+  function renewOrders(s, now) {
+    const day = dayOf(s, now);
+    if (s.orders.day === day) return;
+    const roll = (k) => draw(s, 0x40000000 + day * 16 + k);
+    const known = CROPS.filter((c) => s.crops[c.id]).slice(-4);
+    const people = [...NEIGHBORS];
+    let bag = [];
+    s.orders.day = day;
+    s.orders.list = [0, 1, 2].map((k) => {
+      if (!bag.length) bag = [...known];
+      const [crop] = bag.splice(roll(k) % bag.length, 1);
+      const [who] = people.splice(roll(k + 3) % people.length, 1);
+      const size = crop.learn * (0.4 + (roll(k + 6) % 51) / 100) * (1 + (s.plots.length - START_PLOTS) / 20);
+      const n = Math.max(2, Math.min(Math.floor(capacity(s) / 4), Math.round(size)));
+      const unknown = WEATHERS.filter((w) => !s.seeds[crop.id].have.includes(w.id));
+      const lesson = k === 2 && unknown.length ? unknown[roll(9) % unknown.length].id : '';
+      return { who: who.id, crop: crop.id, n, coins: Math.round(crop.price * quality(s) * n * (lesson ? LESSON_PAY : ORDER_PAY)), lesson, done: false };
+    });
+  }
+
+  const lessonPoints = (id) => Math.ceil(CROP[id].learn / 4);
+  // Caixas prometidas: a feira da equipe e a venda geral não mexem nelas.
+  const reserved = (s, id) => Math.min(s.barn[id], s.orders.list.reduce((sum, o) => sum + (o.crop === id && !o.done ? o.n : 0), 0));
+  const canDeliver = (s, i) => !!s.orders.list[i] && !s.orders.list[i].done && s.barn[s.orders.list[i].crop] >= s.orders.list[i].n;
+
+  function deliver(s, i, now) {
+    if (!canDeliver(s, i)) return null;
+    const order = s.orders.list[i];
+    const { crop: id, n, coins, lesson } = order;
+    s.worth[id] = n === s.barn[id] ? 0 : s.worth[id] - crateWorth(s, id) * n;
+    s.barn[id] -= n;
+    order.done = true;
+    s.orders.total += 1;
+    s.season.orders += 1;
+    earn(s, coins);
+    return { coins, born: lesson ? teach(s, id, lesson, lessonPoints(id), now) : [] };
+  }
+
+  // ---- metas da estação ----
+  function newSeason(s, n) {
+    return {
+      n, harvest: 0, orders: 0, seeds: 0,
+      target: 200 + 100 * s.helpers.length,
+      seedTarget: Math.min(SEASON_SEEDS, CROPS.length * allVarieties.length - discovered(s)),
+    };
+  }
+
+  function seasonGoals(s) {
+    const { harvest, orders, seeds, target, seedTarget } = s.season;
+    return [
+      { id: 'colheita', value: harvest, target },
+      { id: 'pedidos', value: orders, target: SEASON_ORDERS },
+      { id: 'sementes', value: seeds, target: seedTarget },
+    ].map((g) => ({ ...g, value: Math.min(g.value, g.target), done: g.value >= g.target }));
+  }
+
+  // Fecha a estação que passou e guarda o troféu dela.
+  function closeSeason(s, now, report) {
+    const n = seasonCount(s, now);
+    if (n <= s.season.n) return;
+    const done = seasonGoals(s).filter((g) => g.done).length;
+    if (done) {
+      const trophy = { n: s.season.n, done };
+      s.trophies.push(trophy);
+      report.trophies.push({ ...trophy });
+    }
+    s.season = newSeason(s, n);
   }
 
   function goalStatus(s) {
@@ -535,7 +680,7 @@
   function stallJob(s, free) {
     let best = null;
     for (const { id } of CROPS) {
-      const value = Math.min(STALL_CRATES, s.barn[id]) * unitPrice(s, id, free);
+      const value = Math.min(STALL_CRATES, s.barn[id] - reserved(s, id)) * unitPrice(s, id, free);
       if (value > 0 && (!best || value > best.value)) best = { id, value, at: free };
     }
     return best;
@@ -558,7 +703,7 @@
     const { helper, at } = job;
     helper.freeAt = at + HELPER_MS / helperSpeed(s, helper, at);
     if (helper.task === 'feira') {
-      report.stallCoins += sell(s, job.id, STALL_CRATES, at);
+      report.stallCoins += sell(s, job.id, Math.min(STALL_CRATES, s.barn[job.id] - reserved(s, job.id)), at);
       return;
     }
     report.jobs.push({ index: job.index, helper: helper.id });
@@ -583,7 +728,7 @@
   // Leva a fazenda até `now`. Os ajudantes trabalham evento por evento, então
   // o resultado é o mesmo com o jogo aberto ou fechado.
   function advance(s, now) {
-    const report = { ms: Math.max(0, now - s.time), harvested: zeroCounts(), trucked: 0, truckCoins: 0, stallCoins: 0, seedCost: 0, jobs: [], born: [], turns: [], weather: null };
+    const report = { ms: Math.max(0, now - s.time), harvested: zeroCounts(), trucked: 0, truckCoins: 0, stallCoins: 0, seedCost: 0, jobs: [], born: [], turns: [], trophies: [], weather: null };
     if (now <= s.time) return report;
     report.weather = weatherTally(s, s.time, now);
     const limit = Math.min(now, s.time + OFFLINE_CAP);
@@ -591,13 +736,18 @@
       const due = seasonStart(s, s.turned + 1) + TURN_WINDOW;
       if (due <= job.at) {
         s.time = Math.max(s.time, due);
+        closeSeason(s, s.time, report);
         resolveLateTurns(s, s.time, report);
         continue;
       }
       s.time = job.at;
+      closeSeason(s, s.time, report);
+      renewOrders(s, s.time);
       doJob(s, job, report);
     }
     s.time = now;
+    closeSeason(s, now, report);
+    renewOrders(s, now);
     resolveLateTurns(s, now, report);
     return report;
   }
@@ -640,6 +790,7 @@
           season: SEASONS.some((x) => x.id === b?.season) ? b.season : SEASONS[0].id,
           how: v.includes('+') ? 'cruzamento' : 'clima',
         };
+        nameSeed(s, id, v, b?.name);
       }
       if (s.seeds[id].have.includes(book?.use)) s.seeds[id].use = book.use;
       s.stats.harvested[id] = Math.floor(num(raw.stats?.harvested?.[id], 0));
@@ -674,7 +825,40 @@
     // Saves de antes da virada não recebem as que já passaram.
     const seasons = seasonCount(s, s.time);
     s.turned = Math.floor(num(raw.turned, seasons, 0, seasons));
+    loadGoals(s, raw, seasons);
     return s;
+  }
+
+  // Saves de antes das metas começam a estação atual do zero, com pedidos novos.
+  function loadGoals(s, raw, seasons) {
+    const whole = (x, max) => Math.floor(num(x, 0, 0, max));
+    if (Array.isArray(raw.trophies)) {
+      for (const t of raw.trophies) {
+        const n = whole(t?.n, seasons);
+        const done = whole(t?.done, TROPHIES.length - 1);
+        if (done && n < seasons && !s.trophies.some((x) => x.n === n)) s.trophies.push({ n, done });
+      }
+    }
+    s.season = newSeason(s, seasons);
+    const old = raw.season;
+    if (old && Number.isInteger(old.n) && old.n >= 0 && old.n <= seasons) {
+      s.season = {
+        n: old.n, harvest: whole(old.harvest), orders: whole(old.orders), seeds: whole(old.seeds),
+        target: Math.floor(num(old.target, s.season.target, 1)),
+        seedTarget: Math.floor(num(old.seedTarget, s.season.seedTarget, 0, SEASON_SEEDS)),
+      };
+    }
+    const list = raw.orders?.list;
+    const valid = (o) => o && Object.hasOwn(NEIGHBOR, o.who) && Object.hasOwn(CROP, o.crop) && s.crops[o.crop] && num(o.n, 0) >= 1 && num(o.coins, -1) >= 0;
+    s.orders = { day: -1, list: [], total: whole(raw.orders?.total) };
+    if (Array.isArray(list) && list.length === 3 && list.every(valid)) {
+      s.orders.day = Math.floor(num(raw.orders.day, -1, -1));
+      s.orders.list = list.map((o) => ({
+        who: o.who, crop: o.crop, n: Math.floor(o.n), coins: Math.floor(o.coins),
+        lesson: Object.hasOwn(WEATHER, o.lesson) ? o.lesson : '', done: o.done === true,
+      }));
+    }
+    renewOrders(s, s.time);
   }
 
   const save = (s) => JSON.stringify(s);
@@ -686,6 +870,8 @@
     spellAt, spellStart, seasonOf, weatherOf, traits, timeToGrow, varietyKey, varietyName, varietyWorth, crossCost, discovered, allVarieties, chooseSeed, cross,
     hire, candidates, assign, helperSpeed, seasonStart, seasonCount, turnOf, pendingTurn, teamStars, finishTurn,
     buyPlot, buyCrop, buyUpgrade, goalStatus, claimGoal,
+    NEIGHBORS, NEIGHBOR, TROPHIES, TROPHY_STARS, NAME_MAX, ordersUntil, reserved, canDeliver, deliver, lessonPoints, seasonGoals, trophyOf, trophyBonus,
+    seedName, nameSeed,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Regras = api;

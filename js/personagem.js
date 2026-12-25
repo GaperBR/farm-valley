@@ -46,6 +46,16 @@
     iara: { pele: 4, cabelo: 'longo', corCabelo: 0, formaOlho: 'puxado', chapeu: 'coroa', corChapeu: 6, roupa: 'regata', corRoupa: 3, baixo: 'saia', corCalca: 6, corBota: 2, extra: 'colar', corExtra: 9 },
   };
 
+  // Quem faz os pedidos do dia.
+  const VIZINHOS = {
+    zefa: { pele: 6, cabelo: 'coque', corCabelo: 6, olhos: 1, rosto: 'liso', oculos: 'redondo', chapeu: 'nenhum', corChapeu: 5, roupa: 'vestido', corRoupa: 5, corBota: 1, extra: 'cachecol', corExtra: 2, corpo: 'medio' },
+    osvaldo: { pele: 1, cabelo: 'calvo', corCabelo: 6, olhos: 3, barba: 'bigode', chapeu: 'boina', corChapeu: 7, roupa: 'camiseta', corRoupa: 7, extra: 'lenco', corExtra: 0, corpo: 'largo' },
+    lucia: { pele: 5, cabelo: 'cacheado', corCabelo: 1, formaOlho: 'cilios', boca: 'risada', chapeu: 'lenco', corChapeu: 9, roupa: 'camiseta', corRoupa: 9 },
+    damiao: { pele: 8, cabelo: 'raspado', corCabelo: 0, barba: 'curta', chapeu: 'nenhum', roupa: 'jaqueta', corRoupa: 3, extra: 'lenco', corExtra: 7 },
+    marli: { pele: 3, cabelo: 'rabo', corCabelo: 5, olhos: 2, formaOlho: 'cilios', rosto: 'sardas', chapeu: 'sol', corChapeu: 6, roupa: 'regata', corRoupa: 12 },
+    ivo: { pele: 6, cabelo: 'topete', corCabelo: 1, boca: 'risada', chapeu: 'couro', corChapeu: 10, roupa: 'xadrez', corRoupa: 4, extra: 'lenco', corExtra: 1 },
+  };
+
   const CAMPOS = {
     pele: PELES.length, corpo: CORPOS, cabelo: CABELOS, corCabelo: CABELOS_COR.length, olhos: OLHOS.length, formaOlho: FORMAS_OLHO, boca: BOCAS, rosto: ROSTOS, barba: BARBAS, oculos: LENTES,
     chapeu: CHAPEUS, corChapeu: ROUPAS_COR.length, roupa: ROUPAS, corRoupa: ROUPAS_COR.length, baixo: BAIXOS, corCalca: CALCAS_COR.length, calcado: CALCADOS, corBota: BOTAS_COR.length, extra: EXTRAS, corExtra: ROUPAS_COR.length,
@@ -712,6 +722,6 @@
 
   root.Personagem = {
     PELES, CABELOS_COR, OLHOS, ROUPAS_COR, CALCAS_COR, BOTAS_COR, CABELOS, FORMAS_OLHO, BOCAS, ROSTOS, BARBAS, LENTES, CHAPEUS, ROUPAS, BAIXOS, CALCADOS, EXTRAS, CORPOS,
-    PADRAO, EQUIPE, LARGO, ALTO, TOPO, limpar, sortear, desenhar, retrato,
+    PADRAO, EQUIPE, VIZINHOS, LARGO, ALTO, TOPO, limpar, sortear, desenhar, retrato,
   };
 })(globalThis);

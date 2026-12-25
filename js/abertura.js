@@ -12,7 +12,7 @@
   const escapar = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   const calmo = matchMedia('(prefers-reduced-motion: reduce)');
 
-  const ZEFA = { pele: 6, cabelo: 'coque', corCabelo: 6, olhos: 1, rosto: 'liso', oculos: 'redondo', chapeu: 'nenhum', corChapeu: 5, roupa: 'vestido', corRoupa: 5, corBota: 1, extra: 'cachecol', corExtra: 2, corpo: 'medio' };
+  const ZEFA = P.VIZINHOS.zefa;
   const TEMPO_DO_QUADRO = 9000;
 
   // ---- peças dos quadros (1000 x 1000; o miolo aparece em qualquer tela) ----

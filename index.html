@@ -34,6 +34,7 @@
 </main>
 
 <nav class="abas" id="abas" aria-label="Telas">
+  <button type="button" data-go="metas"><span data-icon="pedidos"></span><b>Pedidos</b><i></i></button>
   <button type="button" data-go="feira"><span data-icon="feira"></span><b>Feira</b><i></i></button>
   <button type="button" data-go="colecao"><span data-icon="selecao"></span><b>Sementes</b><i></i></button>
   <button type="button" data-go="equipe"><span data-icon="ajudante"></span><b>Equipe</b><i></i></button>
@@ -43,6 +44,7 @@
 <div class="veu" id="veu"></div>
 <section class="banca" id="banca" aria-labelledby="banca-titulo">
   <div class="marcadores" id="marcadores" role="group" aria-label="Trocar de tela">
+    <button type="button" data-go="metas" aria-label="Pedidos e metas"><span data-icon="pedidos"></span></button>
     <button type="button" data-go="feira" aria-label="Feira"><span data-icon="feira"></span></button>
     <button type="button" data-go="colecao" aria-label="Sementes"><span data-icon="selecao"></span></button>
     <button type="button" data-go="equipe" aria-label="Equipe"><span data-icon="ajudante"></span></button>
@@ -55,6 +57,7 @@
       <button type="button" class="fechar" id="fechar" aria-label="Fechar"><span data-icon="fechar"></span></button>
     </header>
     <div class="rolagem">
+      <div class="folha" id="metas"></div>
       <div class="folha" id="feira"></div>
       <div class="folha" id="colecao"></div>
       <div class="folha" id="equipe"></div>
@@ -113,8 +116,18 @@
   <h2 id="nasceu-titulo"></h2>
   <p id="nasceu-texto"></p>
   <form method="dialog" class="opcoes">
+    <label class="batismo">Dê um nome, se quiser<input id="nasceu-nome" maxlength="18" autocomplete="off"></label>
     <button class="botao" value="usar">Plantar esta daqui em diante</button>
     <button class="botao claro" value="guardar">Só guardar</button>
+  </form>
+</dialog>
+
+<dialog id="batizar" class="janela" aria-labelledby="batizar-titulo">
+  <h2 id="batizar-titulo">Nome da semente</h2>
+  <form method="dialog" class="opcoes">
+    <label class="batismo"><span id="batizar-texto"></span><input id="batizar-nome" maxlength="18" autocomplete="off"></label>
+    <button class="botao" value="salvar">Salvar nome</button>
+    <button class="botao claro" value="" formnovalidate>Cancelar</button>
   </form>
 </dialog>
 

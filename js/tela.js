@@ -146,9 +146,9 @@
   // ---- virada de estação ----
   const lower = (text) => text.replace(/^./, (c) => c.toLowerCase());
   const pick2 = (n, one, many) => (n === 1 ? one : many);
-  function turnText({ turn, changed, coins }) {
+  function turnText({ turn, changed, coins, trophy }) {
     const land = R.TERRAINS[turn.terrain];
-    const won = `Você ganhou ${plural(coins, 'moeda', 'moedas')}.`;
+    const won = `Você ganhou ${plural(coins, 'moeda', 'moedas')}.${trophy ? ` Troféu ${ofSeason(trophy.n)}: ${R.trophyOf(trophy).name}.` : ''}`;
     if (!changed.length) return won;
     return `${changed.length} ${pick2(changed.length, 'canteiro virou', 'canteiros viraram')} ${lower(land.name)}: ali ${land.text}. ${won}`;
   }
@@ -157,7 +157,7 @@
     const own = state.plots.filter((p) => p.crop || p.plan)
       .map((p) => ({ crop: p.crop || p.plan, variety: p.crop ? p.variety : '' }));
     const plants = (own.length ? own : [{ crop: 'alface', variety: '' }])
-      .map((p) => ({ crop: p.crop, name: R.varietyName(p.crop, p.variety), cls: varietyClass(p.variety).trim() }));
+      .map((p) => ({ crop: p.crop, name: R.seedName(state, p.crop, p.variety), cls: varietyClass(p.variety).trim() }));
     TelaVirada.open({
       kind,
       name,
@@ -225,12 +225,15 @@
     $('nasceu').returnValue = '';
     $('nasceu-retrato').innerHTML = `<div class="${varietyClass(variety)}">${A.plant(id)}</div>`;
     $('nasceu-titulo').textContent = R.varietyName(id, variety);
+    $('nasceu-nome').value = '';
+    $('nasceu-nome').placeholder = R.varietyName(id, variety);
     $('nasceu-texto').textContent = `${variety.includes('+') ? 'O cruzamento deu certo' : `Suas plantas aprenderam com ${{ sol: 'o sol', chuva: 'a chuva', seca: 'a seca', geada: 'a geada' }[variety]}`}. ${varietyEffect(variety)}`;
     $('nasceu').showModal();
     play('sell');
   }
   $('nasceu').addEventListener('close', () => {
     const born = births.shift();
+    if (born) R.nameSeed(state, born.id, born.variety, $('nasceu-nome').value);
     if (born && $('nasceu').returnValue === 'usar') R.chooseSeed(state, born.id, born.variety);
     save();
     draw();
@@ -248,19 +251,20 @@
     const c = R.CROP[bookCrop];
     const book = state.seeds[c.id];
     const pick = (v, icon, name) => `<button type="button" class="traco casa" data-k="${c.id}:${v}" data-use="${v}" aria-pressed="${book.use === v}"><span class="par">${icon}</span><b>${name}</b></button>`;
-    const singles = R.WEATHERS.map((w) => (book.have.includes(w.id) ? pick(w.id, A.icon(w.id), w.seedName)
+    const singles = R.WEATHERS.map((w) => (book.have.includes(w.id) ? pick(w.id, A.icon(w.id), book.born[w.id].name || w.seedName)
       : `<div class="traco casa aprendendo" title="Colheitas que viveram ${w.name.toLowerCase()}"><span class="par">${A.icon(w.id)}</span><b>${book.learn[w.id]}/${c.learn}</b><i class="barra"><i style="width:${(book.learn[w.id] / c.learn) * 100}%"></i></i></div>`));
     const crosses = Object.entries(R.CROSS_NAMES).map(([key, name]) => {
       const icons = R.traits(key).map(A.icon).join('');
-      if (book.have.includes(key)) return pick(key, icons, name);
+      if (book.have.includes(key)) return pick(key, icons, book.born[key].name || name);
       const ready = R.traits(key).every((t) => book.have.includes(t));
       if (!ready) return `<div class="traco casa misterio" title="Descubra as duas sementes para cruzar"><span class="par">${icons}</span><b>?</b></div>`;
       return `<button type="button" class="traco casa cruzar" data-k="${c.id}:x${key}" data-cross="${key}" aria-label="Cruzar por ${fmt(R.crossCost(c.id))} moedas"><span class="par">${icons}</span><b class="custo">${coin()}${fmt(R.crossCost(c.id))}</b></button>`;
     });
     const origin = book.born[book.use];
-    const when = origin ? ` ${origin.how === 'clima' ? 'Nasceu' : 'Cruzada'} em ${new Date(origin.at).toLocaleDateString('pt-BR')}.` : '';
+    const when = origin ? `${origin.how === 'clima' ? 'Nasceu' : 'Cruzada'} em ${new Date(origin.at).toLocaleDateString('pt-BR')}, ${origin.season === 'primavera' ? 'na' : 'no'} ${SEASON_NAME[origin.season]}.` : '';
     htmlKeepingFocus($('colecao'), `<div class="estante">${shelf}</div>
-      <article class="ficha detalhe"><div class="vaso${varietyClass(book.use)}">${A.plant(c.id)}</div><div><h3>${R.varietyName(c.id, book.use)}</h3><p>${varietyEffect(book.use)}${when}</p></div></article>
+      <article class="ficha detalhe"><div class="vaso${varietyClass(book.use)}">${A.plant(c.id)}</div><div><h3>${R.seedName(state, c.id, book.use)}</h3><p>${varietyEffect(book.use)}${when && ` <span class="origem">${when}</span>`}</p></div>
+        ${origin ? `<button type="button" class="nomear" data-k="nomear" data-name="${when}" aria-label="Dar nome a ${R.seedName(state, c.id, book.use)}">${A.icon('lapis')}</button>` : ''}</article>
       <div class="tracos">${pick('', A.icon('selecao'), 'comum')}${singles.join('')}${crosses.join('')}</div>
       <p class="dica">Cada colheita ensina à planta o tempo em que ela cresceu. Duas sementes aprendidas podem ser cruzadas.</p>`);
   }
@@ -271,6 +275,13 @@
     if (button.dataset.see) {
       bookCrop = button.dataset.see;
       draw();
+    } else if (button.dataset.name) {
+      const variety = state.seeds[crop].use;
+      naming = { id: crop, variety };
+      $('batizar').returnValue = '';
+      $('batizar-texto').textContent = `${button.dataset.name} Sem nome, ela volta a ser ${R.varietyName(crop, variety)}.`;
+      $('batizar-nome').value = state.seeds[crop].born[variety].name || '';
+      $('batizar').showModal();
     } else if (button.dataset.cross) {
       const [a, b] = button.dataset.cross.split('+');
       if (buy(() => R.cross(state, crop, a, b, now()), R.crossCost(crop))) births.push({ id: crop, variety: button.dataset.cross });
@@ -280,6 +291,70 @@
       save();
       draw();
     }
+  });
+
+  let naming = null;
+  $('batizar').addEventListener('close', () => {
+    if ($('batizar').returnValue !== 'salvar' || !naming || stopped) return;
+    R.nameSeed(state, naming.id, naming.variety, $('batizar-nome').value);
+    save();
+    draw();
+  });
+
+  // ---- pedidos e metas ----
+  const SEASON_NAME = Object.fromEntries(R.SEASONS.map((s) => [s.id, s.name.toLowerCase()]));
+  const seasonAt = (n) => R.SEASONS[n % R.SEASONS.length].id;
+  const ofSeason = (n) => `${seasonAt(n) === 'primavera' ? 'da' : 'do'} ${SEASON_NAME[seasonAt(n)]}`;
+  const faces = {};
+  const neighborFace = (id) => faces[id] || (faces[id] = `<img class="icone rosto" src="${Personagem.retrato(Personagem.VIZINHOS[id]).toDataURL()}" alt="" draggable="false">`);
+  const GOAL_TEXT = {
+    colheita: () => 'Colher plantas <small>da estação valem 2</small>',
+    pedidos: () => 'Entregar pedidos',
+    sementes: (g) => (g.target ? 'Descobrir sementes novas' : 'Todas as sementes já descobertas'),
+  };
+
+  function drawOrders(t) {
+    if (document.body.dataset.view !== 'metas') return;
+    $('banca-nota').textContent = `Novos em ${fmtTime(R.ordersUntil(state, t) - t).replace(/min .*/, 'min')}`;
+    const orders = state.orders.list.map((o, i) => {
+      const who = R.NEIGHBOR[o.who];
+      const has = Math.min(o.n, state.barn[o.crop]);
+      const lesson = o.lesson && !state.seeds[o.crop].have.includes(o.lesson)
+        ? `<span class="licao" title="Ensina a planta a viver ${{ sol: 'no sol', chuva: 'na chuva', seca: 'na seca', geada: 'na geada' }[o.lesson]}">+${R.lessonPoints(o.crop)}${A.icon(o.lesson)}<span class="sr">de experiência</span></span>` : '';
+      return `<article class="ficha pedido${o.done ? ' feito' : ''}">${neighborFace(o.who)}<div><h3>${who.name}</h3><p class="motivo">${who.for}</p>
+        <p class="quer">${A.icon(o.crop)}<b>${o.done ? o.n : `${fmt(has)}/${fmt(o.n)}`}</b><span class="sr">${R.CROP[o.crop].name}</span>${lesson}</p></div>
+        ${o.done ? '<b class="entregue">Entregue</b>' : `<button type="button" class="botao" data-k="pedido:${i}" data-order="${i}" ${R.canDeliver(state, i) ? '' : 'disabled'} aria-label="Entregar ${o.n} caixas de ${R.CROP[o.crop].name.toLowerCase()} por ${fmt(o.coins)} moedas"><span>Entregar</span><span class="custo">${coin()}${fmt(o.coins)}</span></button>`}</article>`;
+    }).join('');
+    const { n } = state.season;
+    const days = Math.max(1, Math.ceil((R.seasonStart(state, n + 1) - t) / 864e5));
+    const goals = R.seasonGoals(state).map((g) => `<li class="${g.done ? 'feita' : ''}">${A.icon(g.done ? 'estrela' : 'estrelavazia')}<span>${GOAL_TEXT[g.id](g)}</span><b>${g.target ? `${fmt(g.value)}/${fmt(g.target)}` : ''}</b></li>`).join('');
+    const year = Math.floor(n / R.SEASONS.length);
+    const shelf = R.SEASONS.map((season, k) => {
+      const at = year * R.SEASONS.length + k;
+      const won = state.trophies.find((x) => x.n === at);
+      const kind = won && R.trophyOf(won);
+      return `<li class="${kind ? '' : 'vazio'}">${A.icon(kind ? kind.id : 'ouro')}<span>${season.name}</span><span class="sr">${kind ? `troféu de ${kind.name}` : 'sem troféu'}</span></li>`;
+    }).join('');
+    const bonus = R.trophyBonus(state);
+    htmlKeepingFocus($('metas'), `<div class="pedidos">${orders}</div>
+      <section class="ficha temporada"><h3>Metas ${ofSeason(n)} <small>${days === 1 ? 'último dia' : `faltam ${days} dias`}</small></h3>
+        <ul class="lista-metas">${goals}<li>${A.icon('estrelavazia')}<span>Ganhar ${R.TROPHY_STARS} estrelas na virada</span><b>no fim</b></li></ul>
+        <ul class="trofeus" aria-label="Troféus do ano ${year + 1}">${shelf}</ul>
+        <p class="dica">${bonus ? `Seus troféus fazem tudo valer ${pctOf(bonus)} a mais.` : 'Cada troféu faz tudo valer mais, para sempre.'}</p></section>`);
+  }
+  $('metas').addEventListener('click', (e) => {
+    const button = e.target.closest('[data-order]');
+    if (!button || stopped) return;
+    tick();
+    const got = R.deliver(state, +button.dataset.order, now());
+    if (got) {
+      births.push(...got.born);
+      play('sell');
+      toast(`Pedido entregue: +${plural(got.coins, 'moeda', 'moedas')}`);
+      save();
+    }
+    draw();
+    showBirth();
   });
 
   // ---- canteiros ----
@@ -308,7 +383,7 @@
       return;
     }
     el.disabled = false;
-    const name = plot.crop && R.varietyName(plot.crop, plot.variety);
+    const name = plot.crop && R.seedName(state, plot.crop, plot.variety);
     const label = !name ? 'Canteiro vazio' : R.isRipe(plot, t) ? `${name}, pronto para colher` : `${name}, crescendo${plot.watered ? ', regado' : ''}`;
     const land = plot.terrain && R.TERRAINS[plot.terrain];
     const full = `Canteiro ${i + 1}: ${label}${land ? `. ${land.name}: ${land.text}` : ''}`;
@@ -389,12 +464,12 @@
       setText(info, !crop ? 'cuidar' : !open ? fmt(crop.unlock) : crop.seed ? fmt(crop.seed) : 'grátis');
       if (crop) html(mark, open ? R.traits(state.seeds[id].use).map(A.icon).join('') : affordable ? '' : A.icon('cadeado'));
       const label = !crop ? 'Cuidar: colher, regar e replantar o mesmo'
-        : open ? `${R.varietyName(id, state.seeds[id].use)}: semente ${crop.seed ? `${fmt(crop.seed)} moedas` : 'grátis'}, pronta em ${fmtTime(R.timeToGrow(state, id, now()))}`
+        : open ? `${R.seedName(state, id, state.seeds[id].use)}: semente ${crop.seed ? `${fmt(crop.seed)} moedas` : 'grátis'}, pronta em ${fmtTime(R.timeToGrow(state, id, now()))}`
           : `Liberar ${crop.name.toLowerCase()} por ${fmt(crop.unlock)} moedas`;
       if (el.title !== label) { el.title = label; el.setAttribute('aria-label', label); }
     }
     html($('legenda'), tool === 'cuidar' ? '<b>Cuidar</b> <span>colhe, rega e replanta</span>'
-      : `<b>${R.varietyName(tool, state.seeds[tool].use)}</b> <span>pronta em ${fmtTime(R.timeToGrow(state, tool, now()))}</span>`);
+      : `<b>${R.seedName(state, tool, state.seeds[tool].use)}</b> <span>pronta em ${fmtTime(R.timeToGrow(state, tool, now()))}</span>`);
   }
 
   // ---- feira ----
@@ -410,13 +485,14 @@
   const sellEverything = document.createElement('button');
   sellEverything.type = 'button';
   sellEverything.className = 'botao tudo';
-  sellEverything.addEventListener('click', () => sellAll(R.CROPS.map((c) => c.id)));
+  sellEverything.addEventListener('click', () => sellAll(R.CROPS.map((c) => c.id), true));
   $('feira').append(...stalls.map((s) => s.el), sellEverything);
 
-  function sellAll(ids) {
+  // Vendendo tudo de uma vez, as caixas dos pedidos do dia ficam guardadas.
+  function sellAll(ids, keep) {
     if (stopped) return;
     tick();
-    const coins = ids.reduce((sum, id) => sum + R.sell(state, id, state.barn[id], now()), 0);
+    const coins = ids.reduce((sum, id) => sum + R.sell(state, id, state.barn[id] - (keep ? R.reserved(state, id) : 0), now()), 0);
     if (coins) {
       play('sell');
       toast(`Venda feita: +${plural(coins, 'moeda', 'moedas')}`);
@@ -427,6 +503,7 @@
 
   function drawMarket(t) {
     let sum = 0;
+    let kept = 0;
     for (const { crop, el, price, trend, info, button } of stalls) {
       const open = !!state.crops[crop.id];
       el.classList.toggle('fechada', !open);
@@ -434,25 +511,27 @@
       if (!open) {
         setText(price, '');
         setText(trend, '');
-        setText(info, `Libere por ${fmt(crop.unlock)} moedas`);
+        html(info, `Libere por ${fmt(crop.unlock)} moedas`);
         continue;
       }
       const n = state.barn[crop.id];
       const { coins } = R.quote(state, crop.id, n, t);
-      sum += coins;
+      const promised = R.reserved(state, crop.id);
+      kept += promised;
+      sum += R.quote(state, crop.id, n - promised, t).coins;
       setText(price, fmtPrice(R.unitPrice(state, crop.id, t)));
       const demand = R.demandAt(state, crop.id, t);
       // Com a procura baixa o preço está se recuperando, qualquer que seja a maré.
       const up = demand < 0.9 || R.rising(crop.id, t);
       setClass(trend, up ? 'sobe' : 'desce');
       setText(trend, up ? 'subindo' : 'caindo');
-      setText(info, demand < 0.9 ? 'procura baixa' : plural(n, 'caixa', 'caixas'));
+      html(info, `${demand < 0.9 ? 'procura baixa' : plural(n, 'caixa', 'caixas')}${promised ? ` <span class="prometidas" title="Guardadas para pedidos">${A.icon('pedidos')}${fmt(promised)}<span class="sr"> guardadas para pedidos</span></span>` : ''}`);
       button.disabled = !n;
       html(button, n ? `${coin()}${fmt(coins)}` : 'Vender');
       button.setAttribute('aria-label', n ? `Vender ${fmt(n)} ${crop.name.toLowerCase()} por ${fmt(coins)} moedas` : `Nada de ${crop.name.toLowerCase()} para vender`);
     }
     sellEverything.disabled = !sum;
-    html(sellEverything, sum ? `Vender tudo por ${coin()}${fmt(sum)}` : 'Colha para ter o que vender');
+    html(sellEverything, sum ? `Vender ${kept ? 'o resto' : 'tudo'} por ${coin()}${fmt(sum)}` : kept ? 'O que sobrou é dos pedidos' : 'Colha para ter o que vender');
   }
 
   // ---- melhorias ----
@@ -460,7 +539,7 @@
     caminhao: (s) => `Vende o que não couber, por ${s.up.caminhao ? pctOf(R.truckRate(s)) : '50%'} do preço`,
     celeiro: (s) => `Guarda ${R.capacity(s)} caixas. Depois: ${R.capacity(s) + 15}`,
     adubo: (s) => `Plantas crescem ${pctOf(0.12 * (s.up.adubo || 1))} mais rápido`,
-    selecao: (s) => `Tudo vale ${s.up.selecao ? pctOf(R.quality(s) - 1) : '15%'} a mais`,
+    selecao: (s) => `Tudo vale ${pctOf(0.15 * (s.up.selecao || 1))} a mais`,
   };
   const upgrades = R.UPGRADES.filter((u) => u.id !== 'ajudante').map((u) => {
     const el = document.createElement('article');
@@ -561,7 +640,7 @@
   });
 
   // As telas abrem como janelas sobre a fazenda, que continua viva atrás.
-  const VIEWS = { fazenda: '', feira: 'Feira', colecao: 'Sementes', equipe: 'Equipe', melhorias: 'Melhorias' };
+  const VIEWS = { fazenda: '', metas: 'Pedidos', feira: 'Feira', colecao: 'Álbum', equipe: 'Equipe', melhorias: 'Melhorias' };
   let opener = null;
   function show(name) {
     document.body.dataset.view = name;
@@ -598,6 +677,7 @@
   // Avisa na barra o que dá para fazer agora.
   function drawBadges() {
     const badge = {
+      metas: state.orders.list.filter((_, i) => R.canDeliver(state, i)).length,
       feira: R.stored(state),
       colecao: 0,
       equipe: +(R.candidates(state).length > 0 && state.coins >= R.upgradeCost(state, 'ajudante')),
@@ -618,6 +698,7 @@
     drawGoal();
     for (let i = 0; i < R.MAX_PLOTS; i++) drawPlot(i, t);
     drawSeeds();
+    drawOrders(t);
     drawMarket(t);
     drawUpgrades();
     drawCollection();
@@ -638,8 +719,9 @@
       if (report.stallCoins) parts.push(`<p>A feira rendeu <b>${plural(report.stallCoins, 'moeda', 'moedas')}</b>.</p>`);
       if (report.seedCost) parts.push(`<p>Sementes custaram ${plural(report.seedCost, 'moeda', 'moedas')}.</p>`);
     }
+    for (const won of report.trophies) parts.push(`<p><b>Troféu de ${R.trophyOf(won).name}</b> nas metas ${ofSeason(won.n)}.</p>`);
     for (const done of report.turns) parts.push(`<p><b>${done.turn.name}:</b> a equipe protegeu a fazenda. ${turnText(done)}</p>`);
-    if (report.born.length) parts.push(`<p>${report.born.length === 1 ? 'Nasceu uma semente nova' : `Nasceram ${report.born.length} sementes novas`}${report.born.length <= 3 ? `: <b>${joinNames(report.born.map((b) => R.varietyName(b.id, b.variety)))}</b>` : ''}. Escolha o que plantar em Sementes.</p>`);
+    if (report.born.length) parts.push(`<p>${report.born.length === 1 ? 'Nasceu uma semente nova' : `Nasceram ${report.born.length} sementes novas`}${report.born.length <= 3 ? `: <b>${joinNames(report.born.map((b) => R.seedName(state, b.id, b.variety)))}</b>` : ''}. Escolha o que plantar em Sementes.</p>`);
     if (ripe) parts.push(`<p>${ripe === 1 ? 'Um canteiro está pronto' : `${ripe} canteiros estão prontos`} para colher.</p>`);
     if (R.stored(state) >= R.capacity(state)) parts.push('<p>O celeiro encheu. Venda na feira para abrir espaço.</p>');
     if (!list.length && !ripe) parts.push('<p>As plantas continuam crescendo.</p>');
@@ -661,6 +743,7 @@
       save();
     } else if (!document.hidden) {
       births.push(...report.born);
+      for (const won of report.trophies) toast(`Troféu de ${R.trophyOf(won).name} nas metas ${ofSeason(won.n)}`);
       for (const { index, helper } of report.jobs) Cena.ajudou(index, helper);
     }
   }
