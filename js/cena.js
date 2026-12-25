@@ -54,7 +54,7 @@
     return ida.concat(volta);
   }
   const leito = (x) => 322 + x * 0.05 + Math.sin(x / 130) * 22; // meio do rio
-  const BARRO = ['#d9b377', '#b88b50', '#e9cb95'];
+  const BARRO = ['#f5bf8c', '#c47e5c', '#ffd9a8'];
 
   function pintarChao() {
     const { x0, y0, x1, y1 } = MUNDO; const w = x1 - x0; const h = y1 - y0;
@@ -66,8 +66,8 @@
     // rio
     const margem = (d) => Array.from({ length: 61 }, (_, i) => [x0 + i * 30, leito(x0 + i * 30) + d]);
     const faixa = (a, b, cor) => D.poli(c, margem(a).concat(margem(b).reverse()), cor);
-    faixa(-44, 48, `${D.escura(D.ESTACAO[estacao].grama[2], 0.3)}88`); faixa(-39, 42, '#a88a55'); faixa(-34, 37, '#dcc28a'); faixa(-28, 30, '#1c5f8f'); faixa(-22, 30, '#2f8cc2'); faixa(-14, 24, '#48a8da'); faixa(-2, 14, '#6cc3ea');
-    for (let i = 0; i < 240; i++) { const x = x0 + rnd() * w; const y = leito(x) - 22 + rnd() * 48; D.curva(c, `M${x} ${y}q8 -3 ${14 + rnd() * 16} 1`, i % 3 ? 'rgba(215,243,255,.6)' : 'rgba(18,80,130,.35)', 1.3); }
+    faixa(-44, 48, `${D.escura(D.ESTACAO[estacao].grama[2], 0.3)}88`); faixa(-39, 42, '#b0705a'); faixa(-34, 37, '#ffcf94'); faixa(-28, 30, '#1d4fa8'); faixa(-21, 30, '#1f86e0'); faixa(-13, 24, '#2fa4f2'); faixa(-2, 14, '#5cc8ff');
+    for (let i = 0; i < 240; i++) { const x = x0 + rnd() * w; const y = leito(x) - 22 + rnd() * 48; D.curva(c, `M${x} ${y}q8 -3 ${14 + rnd() * 16} 1`, i % 3 ? '#b8ecff' : '#1a70cc', 1.8); }
     for (let x = x0; x < x1; x += 9) for (const d of [-40, 42]) if (rnd() < 0.8) { const y = leito(x) + d + rnd() * 4; D.curva(c, `M${x} ${y}q${rnd() * 3 - 1} -5 ${rnd() * 6 - 3} ${-7 - rnd() * 5}`, D.ESTACAO[estacao].grama[Math.floor(rnd() * 4)], 1.6); }
     // terreiro das casas e caminhos
     D.terreiro(c, estrada([[250, -170], [330, -40], [350, 90], [210, 175], [70, 215], [60, 285]], 17), BARRO, estacao, rnd);
@@ -126,7 +126,15 @@
     add(D.celeiro(), LUGAR.celeiro.x, LUGAR.celeiro.y, { z: LUGAR.celeiro.y + 18, nome: 'feira' });
     add(D.barraca(), LUGAR.barraca.x, LUGAR.barraca.y, { z: LUGAR.barraca.y + 6, nome: 'feira' });
     add(D.poco(), LUGAR.poco.x, LUGAR.poco.y); add(D.galinheiro(), LUGAR.galinheiro.x, LUGAR.galinheiro.y); add(D.espantalho(), 0, 126);
-    add(D.feno(), 92, -262); add(D.feno(), 612, -30); add(D.caixote(), 296, -196); add(D.caixote(), 412, -132); add(D.caixote(), 146, -222);
+    add(D.feno(), 612, -30); add(D.caixote(), 296, -196); add(D.caixote(), 412, -132);
+    // miudezas de fazenda, fora dos caminhos por onde a equipe passa
+    add(D.silo(), 268, -338); add(D.silo(), 312, -316); add(D.estufa(), 24, -352); add(D.trator(), 76, -258); add(D.moinho(), -600, 236);
+    add(D.casinha(), -52, -236); add(D.barris(), 298, -262); add(D.lenha(), -292, -290); add(D.varal(), -372, -196); add(D.banco(), -150, -186);
+    for (const [t, x, y] of [['cenoura', 128, -206], ['repolho', 158, -196], ['abobora', 452, -122], ['cenoura', 296, -110], ['repolho', 326, -98], ['abobora', -286, 66]]) add(D.engradado(t), x, y);
+    for (const [i, x, y] of [[1, -252, -112], [2, -300, -88], [3, -348, -64], [1, 232, -92], [2, 286, -66], [3, 340, -40]]) add(D.girassois(i), x, y, { some: 'flor' });
+    for (const [i, x, y] of [[0, -262, -222], [1, -134, -214], [2, -206, -186], [0, 402, -196]]) add(D.jardim(i), x, y, { some: 'flor' });
+    for (const [i, x, y] of [[0, -240, 36], [1, -356, 226], [1, 126, 196], [0, 300, 156], [1, -30, 190], [0, 236, -318], [1, -330, -330]]) add(D.cogumelos(i), x, y);
+    add(D.ovelha(), 392, 74); add(D.ovelha(), 578, 70); add(D.ovelha(), 484, 122); add(D.porco(), -470, 196); add(D.porco(), -430, 214); add(D.gato('#6d6d98'), -246, 100); add(D.gato('#ff9a3c'), 250, -196);
     const nome = lerEstado().fazendeiro?.fazenda;
     if (nome) add(D.placa(nome, 0), -76, -190);
     // cerca do campo, com passagem no meio
@@ -140,10 +148,10 @@
     const a = LUGAR.lago;
     for (let i = 0; i < 20; i++) { const g = (i / 20) * 6.283 + rnd() * 0.2; const x = a.x + Math.cos(g) * a.rx * 1.1; const y = a.y + Math.sin(g) * a.ry * 1.13; if (i % 5 === 2) add(D.moita(i % 3, estacao, true), x, y); else add(D.pedra(i % 6, 0.8 + (i % 3) * 0.32), x, y); }
     // árvores perto das casas e pomar
-    for (const [t, n, x, y] of [['ipe', 1, -318, -262], ['comum', 2, -285, -372], ['comum', 1, -20, -372], ['ipe', 3, 62, -398], ['comum', 3, 318, -330], ['fruta', 1, -345, 236], ['fruta', 2, -238, 214], ['fruta', 3, -158, 262], ['ipe', 2, 252, 236], ['comum', 2, 402, 208], ['comum', 1, 500, -180], ['ipe', 1, 612, -118], ['fruta', 1, 540, 226]]) add(D.arvore(t, n, estacao), x, y, { mole: 0.012 });
-    for (let i = 0; i < 9; i++) add(D.moita(i % 4, estacao, i % 2 === 0), [-262, -92, 118, 268, -296, -60, 160, 330, 440][i], [-226, -302, -222, -188, 68, 226, 232, -286, -52][i]);
+    for (const [t, n, x, y] of [['ipe', 1, -318, -262], ['comum', 2, -285, -372], ['comum', 1, -46, -398], ['ipe', 3, 92, -408], ['comum', 3, 366, -300], ['fruta', 1, -345, 236], ['fruta', 2, -238, 214], ['fruta', 3, -158, 262], ['ipe', 2, 252, 236], ['comum', 2, 402, 208], ['comum', 1, 500, -180], ['ipe', 1, 612, -118], ['fruta', 1, 540, 226]]) add(D.arvore(t, n, estacao), x, y, { mole: 0.012 });
+    for (let i = 0; i < 9; i++) add(D.moita(i % 4, estacao, i % 2 === 0), [-346, -92, -330, 268, -324, -60, 160, 400, 440][i], [-250, -302, -20, -160, 78, 226, 232, -262, -52][i]);
     // canteiros de flores e pedras soltas, longe do campo e das construções
-    const livre = (x, y) => { const { u, v } = naGrade(x, y); return !(u > -0.4 && v > -0.4 && u < 5.5 && v < 5.5) && Math.abs(y - leito(x)) > 56 && Math.hypot((x - a.x) / 160, (y - a.y) / 112) > 1 && !(y < -120 && y > -330 && x > -280 && x < 440) && !(Math.abs(x - 60) < 46 && y > 150); };
+    const livre = (x, y) => { const { u, v } = naGrade(x, y); return !(u > -0.4 && v > -0.4 && u < 5.5 && v < 5.5) && Math.abs(y - leito(x)) > 56 && Math.hypot((x - a.x) / 160, (y - a.y) / 112) > 1 && !(y < -120 && y > -380 && x > -390 && x < 440) && !(x > 330 && x < 634 && y > -8 && y < 148) && !(Math.abs(x + 600) < 60 && Math.abs(y - 220) < 50) && !(Math.abs(x - 60) < 46 && y > 150); };
     for (let i = 0; i < 120; i++) { const x = (rnd() - 0.5) * 1500; const y = -400 + rnd() * 960; if (livre(x, y)) add(i % 6 ? D.flores(i % 4) : D.pedra(i % 6, 0.7), x, y, i % 6 ? { some: 'flor' } : {}); }
     // mata fechada em volta
     for (let i = 0; i < 270; i++) {

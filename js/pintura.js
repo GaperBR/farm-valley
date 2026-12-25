@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
 
-  const TINTA = '#3b2212';
+  const TINTA = '#2b1433';
   const NITIDEZ = 2.6; // pixels por unidade nas peças guardadas
 
   function sorteio(semente) {
@@ -21,8 +21,8 @@
   const rgb = (cor) => [1, 3, 5].map((i) => parseInt(cor.slice(i, i + 2), 16));
   const hex = (c) => `#${c.map((x) => Math.max(0, Math.min(255, Math.round(x))).toString(16).padStart(2, '0')).join('')}`;
   const mistura = (a, b, k) => { const A = rgb(a); const B = rgb(b); return hex(A.map((x, i) => x + (B[i] - x) * k)); };
-  const clara = (cor, k) => mistura(cor, '#ffffff', k);
-  const escura = (cor, k) => mistura(cor, '#1a0d08', k);
+  const clara = (cor, k) => mistura(cor, '#fff6cf', k);
+  const escura = (cor, k) => mistura(cor, '#2a0f45', k);
 
   // Cor de cada variedade de semente: mistura a cor da planta com a do tempo que ela aprendeu.
   const TRACO = { sol: ['#ffd21f', 0.4], chuva: ['#1fa8c9', 0.42], seca: ['#c9622a', 0.45], geada: ['#a9d8ff', 0.55] };
@@ -31,11 +31,13 @@
     return (cor) => tracos.reduce((c, t) => mistura(c, TRACO[t][0], TRACO[t][1] / tracos.length ** 0.4), cor);
   }
 
+  // copa e ipe vão da sombra para a luz, com a cor mudando junto.
+  const PINHO = ['#0c3352', '#0f4f63', '#15756a', '#2a9c6c', '#63c877', '#a9ec94'];
   const ESTACAO = {
-    primavera: { grama: ['#86b93a', '#9ccc48', '#6fa32e', '#b3da5c'], copa: ['#2f7d2c', '#4b9e35', '#7cc447', '#b2e264'], ipe: ['#c98a00', '#f2b30f', '#ffd43b', '#fff09a'], flores: 1 },
-    verao: { grama: ['#93b532', '#adc93f', '#7b9d28', '#c9dc5c'], copa: ['#2d7426', '#458f2c', '#71b43a', '#a6d655'], ipe: ['#2f7a28', '#53a033', '#83c244', '#b9e169'], flores: 0.6 },
-    outono: { grama: ['#b39a3c', '#c9ae4b', '#998331', '#dcc364'], copa: ['#99381a', '#cf5f1f', '#ee8e2e', '#ffc355'], ipe: ['#a06a12', '#cf931f', '#ecb93b', '#ffe07a'], flores: 0.25 },
-    inverno: { grama: ['#a9c8bd', '#c4dcd3', '#8fb3a8', '#e3f1ec'], copa: ['#3f7468', '#63978a', '#a5cfc6', '#f3fbfa'], ipe: ['#a84883', '#d676ab', '#f2a5cb', '#ffdcec'], flores: 0 },
+    primavera: { grama: ['#46a045', '#63b648', '#2d8449', '#92d455'], copa: ['#123f5a', '#176552', '#24893f', '#55ad36', '#9bd23f', '#e0f268'], ipe: ['#8c2f3a', '#c9531f', '#ee8420', '#ffb12a', '#ffd84c', '#fff5a6'], flores: 1 },
+    verao: { grama: ['#6da93a', '#8abd42', '#45893f', '#bcdc55'], copa: ['#143f52', '#1a6247', '#2a8636', '#62a92f', '#a9cd3a', '#eaf06a'], ipe: ['#1b4a4c', '#22703f', '#3f9535', '#7ebb36', '#bfdd45', '#f1f57c'], flores: 0.6 },
+    outono: { grama: ['#b08c3c', '#c9a448', '#8a6a3a', '#e6c662'], copa: ['#5c1c44', '#962c30', '#cf4c20', '#f0801f', '#ffb236', '#ffe27a'], ipe: ['#7a3034', '#ad5524', '#d98522', '#f2ae2e', '#ffd553', '#fff2a0'], flores: 0.25 },
+    inverno: { grama: ['#9cc7cf', '#bbdee0', '#79a7ba', '#e6f7f6'], copa: ['#2c4a74', '#3f7090', '#64a0af', '#9accd0', '#d3efec', '#ffffff'], ipe: ['#5c2f74', '#944a96', '#cc6fae', '#f09cc4', '#ffcadb', '#fff0f4'], flores: 0 },
   };
 
   // ---- traços básicos ----
@@ -116,7 +118,7 @@
     f.putImageData(dados, 0, 0);
     return fim;
   }
-  function peca(chave, [x0, y0, x1, y1], pintar, { sombra, contorno = 0.9, k = NITIDEZ } = {}) {
+  function peca(chave, [x0, y0, x1, y1], pintar, { sombra, contorno = 1.25, k = NITIDEZ } = {}) {
     if (guardadas.has(chave)) return guardadas.get(chave);
     const w = (x1 - x0) * k; const h = (y1 - y0) * k;
     const tela = novaTela(w, h);
@@ -129,7 +131,7 @@
       final = novaTela(w, h);
       const f = final.getContext('2d');
       f.setTransform(k, 0, 0, k, -x0 * k, -y0 * k);
-      f.fillStyle = 'rgba(28, 38, 10, .3)';
+      f.fillStyle = 'rgba(16, 30, 66, .36)';
       sombra(f);
       f.setTransform(1, 0, 0, 1, 0, 0);
       f.drawImage(pronta, 0, 0);
@@ -150,8 +152,8 @@
 
   // ---- canteiro: um losango de 120 x 60 com terra fofa ----
   const TERRAS = {
-    '': ['#8a5430', '#6d3d20', '#a86d42'], lago: ['#4f8fb5', '#356d93', '#8cc6e2'], forte: ['#b0502a', '#8a3617', '#d2743f'],
-    escura: ['#4a332b', '#31201b', '#69493c'], nova: ['#ab8a4c', '#8a6b35', '#cdae6c'],
+    '': ['#a15838', '#6b2f33', '#cf8450'], lago: ['#3f93cf', '#2562a0', '#8fdcf5'], forte: ['#c24c2c', '#87243a', '#f07f42'],
+    escura: ['#523544', '#2d1a33', '#7d5257'], nova: ['#c0964c', '#8c6038', '#ecc873'],
   };
   const MEIA = 60; // metade da largura do losango
   function losango(c, folga, r = 9) {
@@ -182,13 +184,13 @@
           const v = -50 + i * 20; const a = [-60 - v, (-60 + v) / 2]; const b = [60 - v, (60 + v) / 2];
           risco(c, [[a[0], a[1] + 3.4], [b[0], b[1] + 3.4]], fundo, 4.4);
           risco(c, [[a[0], a[1] - 0.6], [b[0], b[1] - 0.6]], meio, 5);
-          risco(c, [[a[0], a[1] - 2.4], [b[0], b[1] - 2.4]], luz, 1.5);
+          // torrões de terra em cima da leira, com luz de um lado
+          for (let k = 0; k < 17; k++) { const f = (k + rnd() * 0.6) / 17; const x = a[0] + (b[0] - a[0]) * f; const y = a[1] + (b[1] - a[1]) * f - 1.4; bola(c, x + 0.8, y + 1.2, 2.4, fundo, 1.5); bola(c, x, y, 2.2, k % 3 ? meio : luz, 1.4); bola(c, x - 0.7, y - 0.7, 1.1, luz, 0.7); }
         }
-        for (let i = 0; i < 130; i++) bola(c, (rnd() - 0.5) * 112, (rnd() - 0.5) * 54, 0.5 + rnd() * 1.3, rnd() < 0.5 ? fundo : luz, 0.4 + rnd() * 0.7);
       }
       c.restore();
-      losango(c, 1.6); c.strokeStyle = escura(fundo, 0.3); c.lineWidth = 1.4; c.stroke();
-      losango(c, 2.6); c.strokeStyle = 'rgba(255,225,170,.22)'; c.lineWidth = 1; c.stroke();
+      losango(c, 1.6); c.strokeStyle = escura(fundo, 0.45); c.lineWidth = 2.2; c.stroke();
+      losango(c, 2.6); c.strokeStyle = 'rgba(255,214,150,.38)'; c.lineWidth = 1.3; c.stroke();
     }, { contorno: 0 });
   }
 
@@ -196,7 +198,7 @@
   const PE = {
     alface(c, s, pronta, t, rnd) {
       const r = 3.5 + s * 7;
-      const cores = ['#3d8a2d', '#58a838', '#83c94c', '#b8e86e', '#e0f8a4'].map(t);
+      const cores = ['#17684f', '#2f9a45', '#74c840', '#bdec5c', '#f2ffa8'].map(t);
       for (let anel = 0; anel < 4; anel++) {
         const n = 9 - anel * 2; const raio = r * (1 - anel * 0.22);
         for (let i = 0; i < n; i++) {
@@ -207,83 +209,64 @@
       if (pronta) for (let i = 0; i < 7; i++) { const a = i * 0.9; curva(c, `M0 ${-r * 0.55}Q${Math.cos(a) * r * 0.4} ${-r * 0.5 + Math.sin(a) * r * 0.1} ${Math.cos(a) * r * 0.72} ${-r * 0.36 + Math.sin(a) * r * 0.38}`, 'rgba(250,255,215,.6)', 0.6); }
     },
     milho(c, s, pronta, t, rnd) {
-      const h = 9 + s * 33; const verdes = ['#3f8b2c', '#5aa836', '#83c747'].map(t);
-      const vento = (rnd() - 0.5) * 4;
-      curva(c, `M0 0Q${vento * 0.3} ${-h * 0.5} ${vento} ${-h}`, t('#5c9c34'), 1.7);
-      const n = 3 + Math.round(s * 4);
+      const h = 9 + s * 33; const v = ['#125a52', '#2b8a42', '#6cbf3e', '#c0e85a'].map(t); const k = 0.5 + s * 0.5;
+      risco(c, [[0, 1], [0, -h]], v[0], 3.4 * k); risco(c, [[-0.6, 0], [-0.6, -h]], v[2], 1.6 * k);
+      const n = 2 + Math.round(s * 4);
       for (let i = 0; i < n; i++) {
-        const y = -h * (0.12 + (i / n) * 0.75); const l = (i % 2 ? 1 : -1); const w = 6 + s * 8 * (1 - i / n * 0.4);
-        const cx = vento * (-y / h);
-        c.beginPath(); c.moveTo(cx, y); c.quadraticCurveTo(cx + l * w * 0.6, y - 9 * s - 3, cx + l * w, y + 2); c.quadraticCurveTo(cx + l * w * 0.5, y - 4 * s, cx, y + 2.6);
-        c.fillStyle = verdes[i % 3]; c.fill();
+        const y = -h * (0.1 + (i / n) * 0.8); const l = i % 2 ? 1 : -1; const w = (15 - i * 1.4) * k;
+        const lamina = (d, cor) => { c.beginPath(); c.moveTo(0, y); c.quadraticCurveTo(l * w * 0.5, y - 13 * k + d, l * w, y + 1 + d); c.quadraticCurveTo(l * w * 0.5, y - 6 * k + d, 0, y + 4 * k); c.fillStyle = cor; c.fill(); };
+        lamina(1.6, v[0]); lamina(0, l < 0 ? v[2] : v[1]); curva(c, `M${l * 2} ${y - 2}Q${l * w * 0.5} ${y - 11.5 * k} ${l * w * 0.86} ${y - 2 * k}`, l < 0 ? v[3] : v[2], 1.1);
       }
-      if (s > 0.8) for (let i = -2; i <= 2; i++) curva(c, `M${vento} ${-h + 1}q${i * 1.2} -4 ${i * 2} -7`, t(pronta ? '#e9bb48' : '#b9c257'), 1.1);
-      if (pronta) for (const [x, y, g] of [[-3.4, -h * 0.5, -0.28], [3.6, -h * 0.62, 0.3]]) {
-        c.save(); c.translate(x + vento * 0.5, y); c.rotate(g);
-        bola(c, 0, 0, 3, t('#ffc81f'), 6.2); bola(c, -0.9, -1.4, 1.1, t('#ffeb8a'), 3.6);
-        for (let k = -4; k < 5; k += 2) risco(c, [[-2.6, k], [2.6, k]], 'rgba(190,110,0,.45)', 0.4);
-        folha(c, -1.4, 6.5, 8, 2.4, -0.3, verdes[1], false); folha(c, 1.4, 6.5, 8, 2.4, 0.3, verdes[2], false);
+      if (s > 0.8) for (const [x, y] of [[-4, -4], [0, -8], [4, -4]]) risco(c, [[0, -h + 1], [x, -h + y]], t(pronta ? '#ffd257' : '#b9c257'), 2);
+      if (pronta) for (const [x, y, g] of [[-4.4, -h * 0.42, -0.2], [4.6, -h * 0.62, 0.24]]) {
+        c.save(); c.translate(x, y); c.rotate(g);
+        bola(c, 0.6, 0.6, 4.6, '#b8571c', 8); bola(c, 0, 0, 3.9, t('#ffbf1f'), 7.4); bola(c, -1.1, -1.4, 1.5, t('#fff09a'), 4.6);
+        folha(c, -2, 8, 10, 4, -0.35, v[2], false); folha(c, 2, 8, 10, 4, 0.35, v[1], false);
         c.restore();
       }
     },
     tomate(c, s, pronta, t, rnd) {
-      const h = 9 + s * 23;
-      if (s > 0.4) risco(c, [[0, 1], [0, -h - 3]], '#b98349', 1.8);
-      const verdes = ['#2f7a2b', '#469a35', '#6cba45'].map(t);
-      for (let i = 0; i < 9 + s * 15; i++) {
-        const y = -rnd() * h; const abre = (4 + s * 7) * Math.sin(Math.min(1, (-y / h) * 1.3 + 0.35) * 2.2);
-        folha(c, (rnd() - 0.5) * abre * 0.9, y, 6 + s * 3, 3.2, (rnd() - 0.5) * 3.4, verdes[Math.floor(rnd() * 3)], s > 0.5);
-      }
-      if (s > 0.8) for (const [x, y, r] of [[-5, -7, 3.7], [5, -10, 3.9], [-4, -17, 3.3], [4.6, -20, 3.2], [0, -13, 3.5], [0, -26, 2.6]]) {
-        const cor = t(pronta ? '#e8301f' : '#a8c546');
-        bola(c, x, y, pronta ? r : r * 0.62, volume(c, x, y, r, clara(cor, 0.55), cor, escura(cor, 0.3)));
-        if (pronta) for (let k = 0; k < 5; k++) folha(c, x, y - r * 0.7, 2.3, 0.8, k * 1.25, verdes[0], false);
+      const h = 8 + s * 21; const v = ['#0f3f4a', '#17664c', '#2f8f43', '#5cb440', '#a4dc4c', '#dcf77c'].map(t);
+      if (s > 0.4) { risco(c, [[0, 1], [0, -h - 9]], '#6d2f3c', 3); risco(c, [[-0.6, 1], [-0.6, -h - 9]], '#f2a45e', 1.4); }
+      copa(c, 0, -h * 0.46, 4 + s * 10, v, rnd, 8 + Math.round(s * 9)); if (s > 0.5) copa(c, 0, -h * 0.86, 8, v, rnd, 9);
+      if (s > 0.8) for (const [x, y] of [[-7, -7], [6, -9], [-1, -14], [-6, -21], [6, -22]]) {
+        const cor = t(pronta ? '#f5282c' : '#a8d04a'); const r = pronta ? 4.6 : 3;
+        bola(c, x + 0.6, y + 1, r + 0.7, pronta ? '#7a1238' : v[0]); bola(c, x, y, r, cor); bola(c, x - r * 0.35, y - r * 0.35, r * 0.4, pronta ? '#ffb09a' : v[5]); bola(c, x, y - r * 0.9, r * 0.5, v[4], r * 0.24);
       }
     },
     cafe(c, s, pronta, t, rnd) {
-      const h = 9 + s * 24; const verdes = ['#17552f', '#227240', '#379457', '#6fbf74'].map(t);
-      risco(c, [[0, 0], [0, -h * 0.7]], '#7a4a2a', 2.2);
-      for (let i = 0; i < 16 + s * 40; i++) {
-        const k = i / (16 + s * 40); const y = -h * (0.15 + k * 0.85); const abre = (5 + s * 11) * Math.sin((0.35 + k * 0.62) * 3.1);
-        folha(c, (rnd() - 0.5) * 2 * abre * 0.75, y, 6 + s * 2.4, 2.8, (rnd() - 0.5) * 3.8, verdes[Math.min(3, Math.floor(rnd() * 2.4 + k * 1.6))], s > 0.5);
-      }
-      if (s > 0.8) for (let i = 0; i < 20; i++) {
-        const y = -h * (0.18 + rnd() * 0.66); const x = (rnd() - 0.5) * 21; const cor = t(pronta ? (i % 4 ? '#e02a26' : '#ff7a35') : '#9cbf52');
-        bola(c, x, y, 1.9, cor); bola(c, x - 0.6, y - 0.7, 0.6, '#ffe6d8');
+      const h = 8 + s * 24; const v = ['#0b2f4c', '#0f5552', '#17804f', '#36a858', '#7fd673', '#c8f7a4'].map(t);
+      risco(c, [[0, 1], [0, -h * 0.6]], '#6d2f3c', 3);
+      for (const [y, r, n] of [[0.32, 14, 15], [0.62, 11, 11], [0.92, 7, 7]]) if (s > 0.5 || y < 0.5) copa(c, 0, -h * y, r * (0.28 + s * 0.72), v, rnd, n);
+      if (s > 0.8) for (const [x, y] of [[-9, -7], [-1, -5], [8, -8], [-7, -16], [4, -16], [-1, -25], [6, -25]]) for (const [dx, dy] of [[-1.8, 0.6], [1.8, 0], [0, 2.4]]) {
+        const cor = t(pronta ? '#ec2438' : '#a9cf55'); bola(c, x + dx + 0.4, y + dy + 0.7, 2.7, pronta ? '#6d1038' : v[1]); bola(c, x + dx, y + dy, 2.2, cor); bola(c, x + dx - 0.7, y + dy - 0.8, 0.9, '#ffd9c0');
       }
     },
     abobora(c, s, pronta, t, rnd) {
-      const verdes = ['#357f2b', '#4f9f37', '#7bc14a'].map(t);
-      for (let i = 0; i < 3 + s * 5; i++) {
-        const a = rnd() * 6.28; const r = 3 + s * 9 * rnd(); const x = Math.cos(a) * r; const y = Math.sin(a) * r * 0.5 - 2 - s * 3; const w = 3 + s * 4;
-        for (let k = 0; k < 5; k++) bola(c, x + Math.cos(k * 1.256) * w * 0.5, y + Math.sin(k * 1.256) * w * 0.3, w * 0.55, verdes[i % 3], w * 0.4);
-        risco(c, [[x - w * 0.6, y], [x + w * 0.6, y]], 'rgba(230,255,180,.4)', 0.5);
-      }
+      const v = ['#125a52', '#2b8a42', '#6cbf3e', '#c0e85a'].map(t);
+      const folhona = (x, y, w) => { for (const [d, i] of [[1.6, 0], [0, 1]]) for (let k = 0; k < 5; k++) bola(c, x + Math.cos(k * 1.256) * w * 0.5, y + d + Math.sin(k * 1.256) * w * 0.32, w * 0.56, v[i + (i && k > 2 ? 1 : 0)], w * 0.42); risco(c, [[x - w * 0.6, y], [x + w * 0.5, y - 0.6]], v[3], 1); risco(c, [[x, y - w * 0.4], [x, y + w * 0.4]], v[3], 0.9); };
+      const n = 3 + Math.round(s * 5); for (let i = 0; i < n; i++) { const a = i * 2.4; const r = (3 + s * 13) * Math.sqrt((i + 0.5) / n); folhona(Math.cos(a) * r, Math.sin(a) * r * 0.5 - 2 - s * 2, 3.4 + s * 4.4); }
       if (s > 0.8) {
-        const cor = t(pronta ? '#f07d16' : '#8fae3e'); const r = pronta ? 10 : 5;
-        bola(c, 0, -r * 0.75, r, escura(cor, 0.25), r * 0.78);
-        for (const x of [-0.6, 0.6, -0.3, 0.3, 0]) bola(c, x * r, -r * 0.78, r * 0.42, volume(c, x * r, -r * 0.8, r * 0.7, clara(cor, 0.4), cor, escura(cor, 0.2)), r * 0.78);
-        curva(c, `M0 ${-r * 1.45}q-1 -3 2.4 -4`, '#4c7a2c', 2);
-        if (!pronta) for (let k = 0; k < 5; k++) folha(c, 8, -5, 5, 1.8, k * 1.25, '#ffcf2b', false);
+        const cor = t(pronta ? '#ff8a1c' : '#9cba46'); const r = pronta ? 11 : 5.5; const fundo = escura(cor, 0.45);
+        bola(c, 0.8, -r * 0.62, r + 0.6, fundo, r * 0.82);
+        for (const x of [-0.62, 0.62, -0.32, 0.32, 0]) { bola(c, x * r, -r * 0.74, r * 0.4, escura(cor, 0.16 + (x > 0 ? 0.16 : 0)), r * 0.78); bola(c, x * r - r * 0.06, -r * 0.8, r * 0.28, x > 0.4 ? cor : clara(cor, 0.12), r * 0.62); }
+        bola(c, -r * 0.42, -r * 1.06, r * 0.16, '#fff0a8', r * 0.26); risco(c, [[0, -r * 1.35], [2.4, -r * 1.35 - 4]], v[0], 3.6); risco(c, [[0, -r * 1.35], [2, -r * 1.35 - 4]], v[2], 1.8);
+        if (pronta) folhona(-r * 0.9, -1, 5); else florzinha(c, 9, -4, 4, '#ffd42e');
       }
     },
     cacau(c, s, pronta, t, rnd) {
-      const h = 11 + s * 30; const verdes = ['#1f6430', '#2f8240', '#54a64a', '#8fce5e'].map(t);
-      curva(c, `M-1 1Q2 ${-h * 0.4} 0 ${-h * 0.8}`, '#5d3a24', 2 + s * 3); curva(c, `M-2 0Q1 ${-h * 0.4} -1 ${-h * 0.75}`, '#8a5a38', 1 + s);
-      const n = 12 + Math.round(s * 34);
-      for (let i = 0; i < n; i++) {
-        const a = rnd() * 6.28; const r = rnd() * (4 + s * 13);
-        folha(c, Math.cos(a) * r, -h * 0.82 + Math.sin(a) * r * 0.5 - (1 - r / 18) * s * 5, 7 + s * 6, 3.6, a + 1.57 + (rnd() - 0.5), verdes[Math.min(3, Math.floor((i / n) * 3 + rnd()))]);
-      }
-      if (s > 0.8) for (const [x, y, g] of [[-4, -h * 0.34, 0.3], [5, -h * 0.42, -0.4], [-6, -h * 0.58, 0.5], [7, -h * 0.64, -0.2], [0, -h * 0.22, 0.05]]) {
-        const cor = t(pronta ? '#d9641c' : '#9aa845'); const k = pronta ? 1 : 0.6;
+      const h = 11 + s * 30; const v = ['#0c3352', '#125a5a', '#1f7f4e', '#4fae47', '#a5df5c', '#e4fa94'].map(t);
+      risco(c, [[0, 1], [0, -h * 0.8]], '#5c2a3c', 3 + s * 3); risco(c, [[-1, 0], [-1, -h * 0.8]], '#c07a4a', 1 + s * 1.4);
+      copa(c, 0, -h * 0.86, 5 + s * 13, v, rnd, 10 + Math.round(s * 16));
+      if (s > 0.8) for (const [x, y, g] of [[-6, -h * 0.36, 0.3], [6, -h * 0.42, -0.3], [0, -h * 0.2, 0], [-10, -h * 0.7, 0.4], [9, -h * 0.76, -0.3]]) {
+        const cor = t(pronta ? '#f2701c' : '#a8bc4a'); const k = pronta ? 1 : 0.66;
         c.save(); c.translate(x, y); c.rotate(g); c.scale(k, k);
-        bola(c, 0, 0, 3, volume(c, 0, 0, 5, clara(cor, 0.5), cor, escura(cor, 0.35)), 5.6); risco(c, [[0, -5], [0, 5]], 'rgba(90,30,5,.4)', 0.6); risco(c, [[-1.6, -3.6], [-1.6, 3.6]], 'rgba(255,230,150,.5)', 0.6);
+        bola(c, 0.6, 0.8, 4.4, '#6d1a34', 7.2); bola(c, 0, 0, 3.7, cor, 6.4); bola(c, -1.2, -1, 1.2, '#ffd27a', 4); risco(c, [[1.4, -4], [1.4, 4]], escura(cor, 0.35), 0.9);
         c.restore();
       }
     },
   };
-  const PLANTIO = { alface: 5, milho: 6, tomate: 4, cafe: 4, abobora: 3, cacau: 3 }; // pés por lado
+  const PLANTIO = { alface: 5, milho: 5, tomate: 4, cafe: 4, abobora: 3, cacau: 3 }; // pés por lado
   const ALTAS = { milho: 0.05, tomate: 0.018, cafe: 0.014, cacau: 0.022, alface: 0, abobora: 0 };
 
   // fase: 0 broto, 1 nova, 2 crescida, 3 pronta
@@ -297,76 +280,85 @@
         pes.push([-48 + (a + 0.5) * passo + (rnd() - 0.5) * passo * 0.3, -48 + (b + 0.5) * passo + (rnd() - 0.5) * passo * 0.3]);
       }
       pes.map(([u, v]) => [(u - v) * 0.56, (u + v) * 0.28]).sort((a, b) => a[1] - b[1]).forEach(([x, y]) => {
-        bola(c, x + 2, y + 0.6, 3 + s * 7, 'rgba(30,14,6,.34)', 1.6 + s * 3);
+        bola(c, x + 2, y + 0.6, 3 + s * 7, 'rgba(40,12,50,.42)', 1.6 + s * 3);
         c.save(); c.translate(x, y); c.scale(0.94 + rnd() * 0.16, 0.92 + rnd() * 0.18);
         if (fase === 0) { const v1 = t('#7ccb3f'); folha(c, 0, 0, 6.5, 2.2, -0.75, v1); folha(c, 0, 0, 6.5, 2.2, 0.75, clara(v1, 0.2)); folha(c, 0, 0, 5, 1.4, 0, clara(v1, 0.35)); } else PE[planta](c, s, fase === 3, t, rnd);
         c.restore();
       });
-    }, { contorno: 0.55 });
+    }, { contorno: 1 });
   }
 
   // ---- natureza ----
-  function copa(c, x, y, r, cores, rnd, n) {
-    // pinta de baixo (escuro) para cima (claro) com tufos de folhas
-    for (let i = 0; i < n; i++) {
-      const k = i / n; const a = rnd() * 6.283; const d = Math.sqrt(rnd()) * r * (1 - k * 0.42);
-      const px = x + Math.cos(a) * d - k * r * 0.14; const py = y + Math.sin(a) * d * 0.82 - k * r * 0.24;
-      const cor = cores[Math.min(3, Math.floor(k * 3.2 + rnd() * 0.8))];
-      const w = r * (0.13 + rnd() * 0.09);
-      bola(c, px, py, w, cor, w * 0.72, rnd() * 3);
+  // Tufos de folhas arrumados numa esfera: a cor de cada tufo depende de quanto ele olha para a luz.
+  function copa(c, x, y, r, cores, rnd, n = 34) {
+    const tufos = Array.from({ length: n }, (_, i) => { const d = Math.sqrt((i + 0.5) / n); const a = i * 2.4 + rnd() * 0.5; return [Math.cos(a) * d, Math.sin(a) * d]; });
+    const w = Math.max(3.6, r * 0.27);
+    tufos.sort((a, b) => (a[1] + a[0] * 0.3) - (b[1] + b[0] * 0.3)).reverse();
+    for (const [tx, ty] of tufos) {
+      const luz = 0.47 - ty * 0.42 - tx * 0.24 + (rnd() - 0.5) * 0.16; const i = Math.max(1, Math.min(4, Math.floor(luz * 5.4)));
+      const px = x + tx * (r - w * 0.4); const py = y + ty * (r - w * 0.4) * 0.88;
+      bola(c, px + w * 0.16, py + w * 0.3, w, cores[i - 1], w * 0.86);
+      bola(c, px, py, w * 0.92, cores[i], w * 0.74);
+      for (let k = 0; k < 4; k++) { const a = 3.3 + k * 0.62; bola(c, px + Math.cos(a) * w * 0.52, py + Math.sin(a) * w * 0.4, w * 0.27, cores[i + 1], w * 0.2, a); }
     }
   }
   function arvore(tipo, n, estacao) {
-    return peca(`arv|${tipo}|${n}|${estacao}`, [-56, -132, 62, 16], (c) => {
+    return peca(`arv|${tipo}|${n}|${estacao}`, [-58, -136, 64, 18], (c) => {
       const rnd = sorteio(n * 97 + tipo.length); const E = ESTACAO[estacao];
       if (tipo === 'pinheiro') {
-        const cores = estacao === 'inverno' ? E.copa : ['#1f5c38', '#2f7d4a', '#4b9e5d', '#7fc87a'];
-        ret(c, -4, -18, 8, 19, degrade(c, -4, 0, 4, 0, '#8a5a36', '#5a3620'));
+        const cores = estacao === 'inverno' ? E.copa : PINHO;
+        ret(c, -5, -18, 10, 20, degrade(c, -5, 0, 5, 0, '#a05a3c', '#4c2444'));
         for (let k = 0; k < 6; k++) {
-          const y = -12 - k * 17; const w = 32 - k * 4.8;
-          poli(c, [[-w, y], [-w * 0.6, y - 5], [0, y - 30], [w * 0.6, y - 5], [w, y], [w * 0.5, y + 4], [0, y + 6], [-w * 0.5, y + 4]], cores[0]);
-          for (let i = 0; i < 18; i++) { const x = (rnd() * 2 - 1) * w * 0.86; const yy = y - (1 - Math.abs(x) / w) * 22 * rnd() + 2; folha(c, x, yy, 8, 2, x / w * 1.4 + 3.14, cores[1 + Math.floor(rnd() * (x < 0 ? 3 : 2))], false); }
+          const y = -12 - k * 17; const w = 35 - k * 5.2;
+          // saia de galhos: pontas caídas, escuras embaixo e claras em cima
+          for (let i = -4; i <= 4; i++) { const x = (i / 4.4) * w; folha(c, x * 0.35, y - 20, 25 - Math.abs(i) * 1.4, 6, 3.14 - (i / 4.4) * 1.05, cores[0], false); }
+          for (let i = -4; i <= 4; i++) { const x = (i / 4.4) * w; folha(c, x * 0.3, y - 22, 22 - Math.abs(i) * 1.4, 4.6, 3.14 - (i / 4.4) * 1.08, cores[i < -1 ? 3 : i < 2 ? 2 : 1], false); }
+          for (let i = -3; i <= 1; i++) { const x = (i / 4.4) * w; folha(c, x * 0.3 - 1, y - 24, 14, 2.6, 3.14 - (i / 4.4) * 1.1, cores[i < 0 ? 4 : 3], false); }
         }
+        folha(c, 0, -112, 15, 4, 0, cores[3], false); folha(c, -1, -112, 12, 2, 0, cores[5], false);
         return;
       }
-      c.fillStyle = degrade(c, -9, 0, 9, 0, '#a06c40', '#7a4b2a', '#4f2e19');
-      c.fill(new Path2D('M-13 4Q-7 1 -6 -12L-7 -34L-20 -54L-14 -58L-2 -40L4 -60L10 -58L6 -36Q6 -10 13 4Q6 1 2 4Q-4 0 -13 4Z'));
-      for (let i = 0; i < 7; i++) curva(c, `M${-5 + i * 1.7} ${-4 - i * 2}q1 -9 0 -18`, i % 2 ? 'rgba(45,22,10,.5)' : 'rgba(230,180,120,.35)', 0.8);
+      c.fillStyle = degrade(c, -10, 0, 10, 0, '#c07a4a', '#87473a', '#4c2444');
+      c.fill(new Path2D('M-16 5Q-8 1 -7 -12L-7 -34L-22 -56L-14 -60L-2 -42L5 -62L12 -60L7 -36Q7 -10 16 5Q7 2 3 6Q-5 1 -16 5Z'));
+      for (let i = 0; i < 5; i++) curva(c, `M${-5 + i * 2.6} ${-3 - i * 2}q1.4 -10 0 -21`, i % 2 ? '#552a40' : '#d99a63', 1.3);
       const cores = tipo === 'ipe' ? E.ipe : E.copa;
-      const bases = [[-24, -62, 23], [24, -62, 23], [0, -56, 24], [-14, -84, 24], [16, -84, 23], [0, -99, 20]];
-      for (const [x, y, r] of bases) bola(c, x, y, r, cores[0], r * 0.86);
-      for (const [x, y, r] of bases) copa(c, x, y, r, cores, rnd, 95);
-      if (tipo === 'fruta' && estacao !== 'inverno') for (let i = 0; i < 17; i++) { const a = rnd() * 6.28; const d = rnd() * 34; const x = Math.cos(a) * d; const y = -76 + Math.sin(a) * d * 0.86; bola(c, x, y, 3.7, volume(c, x, y, 3.7, '#ffd9a0', '#ff8a1f', '#cf5a0c')); }
-    }, { sombra: sombraOval(40, 12, 12, 2) });
+      const bases = [[0, -76, 38], [-26, -64, 22], [27, -63, 22], [-15, -92, 25], [17, -91, 24], [1, -58, 24]];
+      for (const [x, y, r] of bases) bola(c, x, y + 2, r, cores[0], r * 0.88);
+      // três massas de folhas, a de cima por último, para a copa ter relevo
+      copa(c, 0, -60, 31, cores.map((_, i) => cores[Math.max(0, i - 1)]), rnd, 30);
+      copa(c, -24, -66, 23, cores, rnd, 24); copa(c, 25, -65, 22, cores.map((_, i) => cores[Math.max(0, i - 1)]), rnd, 24); copa(c, 1, -89, 31, cores, rnd, 40);
+      if (tipo === 'fruta' && estacao !== 'inverno') for (let i = 0; i < 15; i++) { const a = i * 2.4; const d = Math.sqrt((i + 0.6) / 15) * 37; const x = Math.cos(a) * d; const y = -75 + Math.sin(a) * d * 0.8; bola(c, x + 0.6, y + 1, 4.8, '#8c1f3a'); bola(c, x, y, 4.2, '#ff6a24'); bola(c, x - 1.3, y - 1.5, 1.6, '#ffe08a'); }
+    }, { sombra: sombraOval(42, 14, 10, 3) });
   }
   function moita(n, estacao, florida) {
-    return peca(`moita|${n}|${estacao}|${florida}`, [-28, -36, 30, 10], (c) => {
+    return peca(`moita|${n}|${estacao}|${florida}`, [-32, -40, 34, 12], (c) => {
       const rnd = sorteio(n * 13 + 1); const E = ESTACAO[estacao];
-      for (const [x, y, r] of [[-11, -9, 12], [11, -9, 12], [0, -15, 14]]) { bola(c, x, y, r, E.copa[0], r * 0.85); copa(c, x, y, r, E.copa, rnd, 60); }
-      if (florida && E.flores) for (let i = 0; i < 13; i++) { const x = (rnd() - 0.5) * 40; const y = -13 + (rnd() - 0.5) * 22; florzinha(c, x, y, 2, ['#ff5d8f', '#ffffff', '#ffd42e'][n % 3]); }
-    }, { sombra: sombraOval(22, 6, 4, 0) });
+      for (const [x, y, r] of [[-13, -9, 13], [13, -9, 13], [0, -16, 17]]) { bola(c, x, y + 1, r, E.copa[0], r * 0.86); copa(c, x, y, r, E.copa, rnd, 15); }
+      if (florida && E.flores) for (let i = 0; i < 11; i++) { const a = i * 2.4; const d = Math.sqrt((i + 0.5) / 11); florzinha(c, Math.cos(a) * d * 22, -13 + Math.sin(a) * d * 13, 3.6, ['#ff6fa8', '#ffffff', '#ffd42e', '#c58bff'][n % 4]); }
+    }, { sombra: sombraOval(27, 9, 4, 1) });
   }
   function florzinha(c, x, y, r, cor) {
-    for (let k = 0; k < 5; k++) bola(c, x + Math.cos(k * 1.256) * r * 0.75, y + Math.sin(k * 1.256) * r * 0.62, r * 0.55, cor);
-    bola(c, x, y, r * 0.42, cor === '#ffd42e' ? '#d98a00' : '#ffd42e');
+    bola(c, x + 0.5, y + 0.9, r * 1.15, escura(cor, 0.45), r);
+    for (let k = 0; k < 5; k++) bola(c, x + Math.cos(k * 1.256 - 1.57) * r * 0.72, y + Math.sin(k * 1.256 - 1.57) * r * 0.62, r * 0.56, k > 2 || !k ? clara(cor, 0.4) : cor);
+    bola(c, x, y, r * 0.42, cor === '#ffd42e' ? '#e0671c' : '#ffd42e');
   }
   function flores(n) {
-    return peca(`flores|${n}`, [-24, -22, 24, 8], (c) => {
-      const rnd = sorteio(n * 7 + 9); const cores = [['#ff5d8f', '#ffa6c4'], ['#ffd42e', '#ffffff'], ['#a56bff', '#e5a5ff'], ['#ff6a3d', '#ffc13d']][n % 4];
-      const pes = Array.from({ length: 11 }, () => [(rnd() - 0.5) * 38, (rnd() - 0.5) * 11]).sort((a, b) => a[1] - b[1]);
-      for (const [x, y] of pes) { const h = 7 + rnd() * 6; risco(c, [[x, y], [x, y - h]], '#3e8a2f', 1); folha(c, x, y, 6, 1.8, -0.8, '#59a83a', false); folha(c, x, y, 6, 1.8, 0.8, '#7cc34c', false); florzinha(c, x, y - h, 3.1, cores[Math.floor(rnd() * 2)]); }
-    }, { contorno: 0.5 });
+    return peca(`flores|${n}`, [-26, -26, 26, 10], (c) => {
+      const rnd = sorteio(n * 7 + 9); const cores = [['#ff5d9b', '#ffa6d0'], ['#ffd42e', '#ffffff'], ['#a56bff', '#e5a5ff'], ['#ff5a3d', '#ffa53d']][n % 4];
+      const pes = Array.from({ length: 9 }, (_, i) => [(i - 4) * 4.6 + (rnd() - 0.5) * 4, (rnd() - 0.5) * 12]).sort((a, b) => a[1] - b[1]);
+      for (const [x, y] of pes) { folha(c, x, y + 1, 8, 3, -1, '#1c7350', false); folha(c, x, y + 1, 8, 3, 1, '#3f9f3e', false); folha(c, x, y + 1, 7, 2.4, 0.1, '#8fd046', false); }
+      for (const [x, y] of pes) { const h = 7 + rnd() * 7; risco(c, [[x, y], [x, y - h]], '#1c7350', 1.4); florzinha(c, x, y - h, 4.1, cores[Math.floor(rnd() * 2)]); }
+    }, { contorno: 0.8, sombra: sombraOval(22, 6, 2, 1) });
   }
   function pedra(n, k = 1) {
-    return peca(`pedra|${n}|${k}`, [-24 * k, -26 * k, 26 * k, 9 * k], (c) => {
+    return peca(`pedra|${n}|${k}`, [-26 * k, -28 * k, 28 * k, 11 * k], (c) => {
       c.scale(k, k); const rnd = sorteio(n * 41 + 2);
-      const topo = -13 - rnd() * 7; const w = 14 + rnd() * 5;
-      const p = [[-w, 1], [-w - 2, -6], [-w * 0.55, topo + 3], [rnd() * 6 - 3, topo], [w * 0.62, topo + 5], [w + 1, -5], [w * 0.8, 3], [0, 5]];
-      poli(c, p, degrade(c, -w, topo, w, 5, '#dfe3e6', '#aab1b8', '#747c88'));
-      poli(c, [p[2], p[3], p[4], [w * 0.1, -8], [-w * 0.3, -6]], '#eef1f2'); poli(c, [p[4], p[5], p[6], p[7], [w * 0.1, -8]], '#828a96');
-      curva(c, `M${-w * 0.5} -3l5 4M${w * 0.4} -5l-3 6`, 'rgba(50,55,70,.45)', 0.9);
-      for (let i = 0; i < 6; i++) bola(c, -w * 0.7 + rnd() * w * 0.8, -1 + rnd() * 4, 2, '#7cab45', 1.1);
-    }, { sombra: sombraOval(19 * k, 5.5 * k, 3, 1) });
+      const topo = -14 - rnd() * 7; const w = 14 + rnd() * 5;
+      const p = [[-w, 2], [-w - 2, -6], [-w * 0.55, topo + 3], [rnd() * 6 - 3, topo], [w * 0.62, topo + 5], [w + 1, -5], [w * 0.8, 3], [0, 6]]; const meio = [w * 0.12, -7];
+      poli(c, p, '#8d9bc4'); poli(c, [p[1], p[2], [-w * 0.3, -6], [-w * 0.45, 4], p[0]], '#b4c3dd');
+      poli(c, [p[2], p[3], p[4], meio, [-w * 0.3, -6]], '#e4eef6'); poli(c, [p[2], p[3], [p[3][0], topo + 4], [-w * 0.35, -9]], '#ffffff'); poli(c, [p[4], p[5], p[6], [w * 0.3, 5], meio], '#5f6698');
+      for (let i = 0; i < 5; i++) bola(c, -w * 0.8 + i * w * 0.35, 3 + (i % 2), 3, i % 2 ? '#63b648' : '#2d8449', 1.8);
+    }, { sombra: sombraOval(20 * k, 7 * k, 3, 1) });
   }
   function toco() {
     return peca('toco', [-22, -22, 24, 9], (c) => {
@@ -386,9 +378,10 @@
     else c.transform(1, -0.5, 0, 1, L / 2 - W / 2, (L / 2 + W / 2) / 2);
     desenho(c); c.restore();
   }
-  function tabuas(c, w, h, cor, passo = 7) {
-    ret(c, 0, -h, w, h, degrade(c, 0, -h, 0, 0, cor, escura(cor, 0.14)));
-    for (let x = passo; x < w; x += passo) { ret(c, x - 0.5, -h, 1, h, escura(cor, 0.32)); ret(c, x + 0.5, -h, 0.7, h, clara(cor, 0.22)); }
+  function tabuas(c, w, h, cor, passo = 8) {
+    ret(c, 0, -h, w, h, cor); ret(c, 0, -h, w, 5, escura(cor, 0.34)); // sombra do beiral
+    for (let x = 0, i = 0; x < w; x += passo, i++) { if (i % 3 === 1) ret(c, x, -h + 5, passo, h - 5, escura(cor, 0.08)); ret(c, x, -h, 1.5, h, escura(cor, 0.42)); ret(c, x + 1.5, -h + 5, 1.5, h - 5, clara(cor, 0.24)); if (i % 2) ret(c, x + 4, -h * (0.3 + (i % 5) * 0.12), 2, 1.6, escura(cor, 0.4)); }
+    ret(c, 0, -2.4, w, 2.4, escura(cor, 0.4));
   }
   // Telhado de duas águas com a cumeeira ao longo de u. telha pinta a água da frente em coordenadas retas.
   function telhado(c, L, W, H, R, aba, cor, corEmpena) {
@@ -402,68 +395,83 @@
     const [ox, oy] = P3(-l, 0, H + R); const fundo = Math.hypot(w, w / 2 + R + baixa);
     c.save(); c.transform(1, 0.5, -w / fundo, (w / 2 + R + baixa) / fundo, ox, oy);
     ret(c, 0, 0, l * 2, fundo, degrade(c, 0, 0, 0, fundo, clara(cor, 0.16), cor, escura(cor, 0.16)));
-    const linhas = Math.round(fundo / 7.5); const h = fundo / linhas; const rnd = sorteio(Math.round(L * 3 + W));
-    for (let j = 0; j < linhas; j++) for (let i = -1; i < (l * 2) / 7; i++) {
-      const x = i * 7 + (j % 2) * 3.5; const x0 = Math.max(0, x); const x1 = Math.min(l * 2, x + 7); if (x1 <= x0) continue;
-      const s = rnd(); c.fillStyle = s < 0.25 ? clara(cor, 0.2) : s < 0.5 ? escura(cor, 0.12) : cor;
-      c.beginPath(); c.moveTo(x0, j * h); c.lineTo(x1, j * h); c.lineTo(x1, j * h + h * 0.7); c.quadraticCurveTo((x0 + x1) / 2, j * h + h * 1.35, x0, j * h + h * 0.7); c.fill();
-      c.strokeStyle = escura(cor, 0.42); c.lineWidth = 0.7; c.stroke();
+    // telhas em fileiras: borda escura embaixo, luz em cima e algumas de outro tom
+    const linhas = Math.round(fundo / 8); const h = fundo / linhas; const rnd = sorteio(Math.round(L * 3 + W)); const q = 9;
+    for (let j = 0; j < linhas; j++) {
+      const base = mistura(clara(cor, 0.16), escura(cor, 0.2), j / linhas);
+      for (let i = -1; i < (l * 2) / q; i++) {
+        const x0 = Math.max(0, i * q + (j % 2) * q * 0.5); const x1 = Math.min(l * 2, (i + 1) * q + (j % 2) * q * 0.5); if (x1 <= x0) continue;
+        const s = rnd(); ret(c, x0, j * h, x1 - x0, h, s < 0.16 ? clara(base, 0.22) : s < 0.34 ? escura(base, 0.14) : base);
+        ret(c, x0, j * h + 1, x1 - x0, 1.6, clara(base, 0.32)); ret(c, x1 - 1.3, j * h, 1.3, h, escura(base, 0.4));
+      }
+      ret(c, 0, (j + 1) * h - 1.9, l * 2, 1.9, escura(base, 0.5));
     }
     c.restore();
-    risco(c, [P3(-l, 0, H + R), P3(l, 0, H + R)], clara(cor, 0.3), 4); risco(c, [P3(-l, 0, H + R + 1.4), P3(l, 0, H + R + 1.4)], clara(cor, 0.55), 1.1);
-    risco(c, [P3(-l, w, H - baixa), P3(l, w, H - baixa)], escura(cor, 0.42), 2);
+    risco(c, [P3(-l, 0, H + R), P3(l, 0, H + R)], clara(cor, 0.22), 5.4); risco(c, [P3(-l, 0, H + R + 1.8), P3(l, 0, H + R + 1.8)], clara(cor, 0.62), 1.6);
+    risco(c, [P3(-l, w, H - baixa), P3(l, w, H - baixa)], escura(cor, 0.55), 3);
   }
-  function janela(c, x, y, w, h, noite) {
-    ret(c, x - 6, y, 5.4, h, '#2473ad'); ret(c, x + w + 0.6, y, 5.4, h, '#2473ad');
-    for (let i = 2; i < h - 1; i += 3) { ret(c, x - 5.2, y + i, 3.8, 1, '#7dbbe3'); ret(c, x + w + 1.4, y + i, 3.8, 1, '#7dbbe3'); }
-    ret(c, x - 1.4, y - 1.4, w + 2.8, h + 2.8, '#fff'); ret(c, x, y, w, h, noite ? degrade(c, 0, y, 0, y + h, '#fff0a8', '#ffb93d') : degrade(c, x, y, x + w, y + h, '#d8f4ff', '#6db9e0'));
-    ret(c, x + w / 2 - 0.6, y, 1.2, h, '#fff'); ret(c, x, y + h / 2 - 0.6, w, 1.2, '#fff');
-    ret(c, x - 3, y + h + 1.4, w + 6, 4, '#8c4f28');
-    for (let i = 0; i < 6; i++) { bola(c, x - 1.6 + i * (w + 3) / 5, y + h + 0.6, 2, '#4c9a35'); florzinha(c, x - 1.6 + i * (w + 3) / 5, y + h - 0.6, 1.7, i % 2 ? '#ff5d8f' : '#ffd42e'); }
+  function janela(c, x, y, w, h, noite, moldura = '#fff3d8') {
+    ret(c, x - 3, y - 3, w + 6, h + 6, escura(moldura, 0.55)); ret(c, x - 2, y - 2, w + 4, h + 4, moldura);
+    ret(c, x, y, w, h, noite ? '#ffc545' : '#3f9fe0'); ret(c, x, y, w, h * 0.45, noite ? '#ffeb96' : '#8fe0ff');
+    if (!noite) { poli(c, [[x + 1, y + h - 1], [x + w * 0.6, y], [x + w * 0.85, y], [x + w * 0.3, y + h - 1]], 'rgba(255,255,255,.55)'); }
+    ret(c, x + w / 2 - 0.9, y, 1.8, h, moldura); ret(c, x, y + h / 2 - 0.9, w, 1.8, moldura);
+    ret(c, x - 4, y + h + 2, w + 8, 5, '#8a4430'); ret(c, x - 4, y + h + 2, w + 8, 1.5, '#d98a52');
+    for (let i = 0; i < 4; i++) { const fx = x - 1 + (i * (w + 2)) / 3; bola(c, fx, y + h + 1, 3, '#24893f', 2.4); florzinha(c, fx, y + h - 1, 2.6, i % 2 ? '#ff5d9b' : '#ffd42e'); }
   }
   const paralelo = (L, W, dx = 16) => (c) => poli(c, [[-L / 2 - W / 2 - 3, (-L + W) / 4], [L / 2 - W / 2, (L + W) / 4 + 4], [L / 2 + W / 2 + dx, (L - W) / 4 + 3], [dx, -(L + W) / 4]], c.fillStyle);
 
   function casa(noite) {
-    const L = 100; const W = 78; const H = 44;
-    return peca(`casa|${noite}`, [-112, -142, 122, 64], (c) => {
-      const pedraBase = (w) => { ret(c, 0, -9, w, 9, '#9b9186'); for (let i = 0; i < w; i += 9) { ret(c, i + 0.7, -8.4, 7.6, 3.4, '#c0b6a8'); ret(c, i - 3.6, -4.2, 7.6, 3.4, '#aba193'); } };
+    const L = 100; const W = 78; const H = 46;
+    return peca(`casa|${noite}`, [-116, -150, 126, 72], (c) => {
+      // tijolos aparentes sobre base de pedra
+      const tijolo = (w, cor) => {
+        ret(c, 0, -H, w, H, cor);
+        for (let j = 0; j < 8; j++) { ret(c, 0, -H + j * 5.6, w, 1.1, escura(cor, 0.3)); for (let i = 0; i < w / 11 + 1; i++) { const x = i * 11 + (j % 2) * 5.5; if (x < w) ret(c, x, -H + j * 5.6, 1.1, 5.6, escura(cor, 0.3)); if ((i * 7 + j * 3) % 5 === 0 && x + 10 < w) ret(c, x + 1.1, -H + j * 5.6 + 1.1, 9.9, 4.5, clara(cor, 0.2)); if ((i * 5 + j * 4) % 7 === 0 && x + 10 < w) ret(c, x + 1.1, -H + j * 5.6 + 1.1, 9.9, 4.5, escura(cor, 0.13)); } }
+        ret(c, 0, -H, w, 6, escura(cor, 0.42));
+        ret(c, 0, -10, w, 10, '#6e7099'); for (let i = 0; i < w; i += 11) { ret(c, i + 1, -9, 9, 4, '#b9c1dc'); ret(c, i - 4.5, -4.4, 9, 3.6, '#9499bf'); }
+      };
       parede(c, 'esq', L, W, () => {
-        ret(c, 0, -H, L, H, degrade(c, 0, -H, 0, 0, '#fff6dd', '#f0dcae')); pedraBase(L);
-        ret(c, 39, -36, 20, 36, '#7a4726'); ret(c, 41, -34, 16, 34, '#2f86c4'); for (const x of [44.6, 48.4, 52.2]) ret(c, x, -34, 0.9, 34, '#1c5f92'); ret(c, 43, -31, 12, 9, noite ? '#ffcf5a' : '#c8ecfb'); ret(c, 48.4, -31, 1, 9, '#fff'); bola(c, 54.4, -16, 1.3, '#ffd42e');
-        janela(c, 12, -33, 15, 16, noite); janela(c, 72, -33, 15, 16, noite);
+        tijolo(L, '#f0a45c');
+        ret(c, 38, -39, 24, 39, '#5c2a4a'); ret(c, 40, -37, 20, 37, '#fff3d8'); ret(c, 42, -35, 16, 35, '#a53ac0'); for (const x of [47, 52]) ret(c, x, -35, 1.4, 35, '#6d2290'); ret(c, 43.6, -32, 13, 10, noite ? '#ffcf5a' : '#8fe0ff'); ret(c, 49.4, -32, 1.6, 10, '#fff3d8'); bola(c, 55, -16, 1.8, '#ffd42e');
+        janela(c, 11, -34, 17, 17, noite); janela(c, 73, -34, 17, 17, noite);
       });
-      parede(c, 'dir', L, W, () => { ret(c, 0, -H, W, H, degrade(c, 0, 0, W, 0, '#e9d09c', '#d9bb82')); pedraBase(W); ret(c, 0, -9, W, 9, 'rgba(60,35,15,.2)'); janela(c, 17, -33, 14, 16, noite); janela(c, 48, -33, 14, 16, noite); });
-      telhado(c, L, W, H, 38, 9, '#d3582f', '#dcbf87');
-      parede(c, 'dir', L, W, () => { bola(c, W / 2, -H - 13, 7, '#fff'); bola(c, W / 2, -H - 13, 5.2, noite ? '#ffcf5a' : '#7cc2e6'); ret(c, W / 2 - 0.5, -H - 18, 1, 10, '#fff'); ret(c, W / 2 - 5, -H - 13.5, 10, 1, '#fff'); });
+      parede(c, 'dir', L, W, () => { tijolo(W, '#c9684f'); janela(c, 14, -34, 17, 17, noite); janela(c, 47, -34, 17, 17, noite); });
+      telhado(c, L, W, H, 40, 10, '#1f9c8c', '#c9684f');
+      parede(c, 'dir', L, W, () => { bola(c, W / 2, -H - 13, 9, '#5c2a4a'); bola(c, W / 2, -H - 13, 7.6, '#fff3d8'); bola(c, W / 2, -H - 13, 5.4, noite ? '#ffcf5a' : '#62c0f0'); ret(c, W / 2 - 0.9, -H - 18, 1.8, 10, '#fff3d8'); ret(c, W / 2 - 5, -H - 14, 10, 1.8, '#fff3d8'); });
+      // alpendre sobre a porta
+      const alp = (u, v, z) => P3(u, v, z); poli(c, [alp(-16, W / 2, 47), alp(18, W / 2, 47), alp(20, W / 2 + 16, 38), alp(-18, W / 2 + 16, 38)], '#27b39d'); poli(c, [alp(-18, W / 2 + 16, 38), alp(20, W / 2 + 16, 38), alp(20, W / 2 + 16, 35), alp(-18, W / 2 + 16, 35)], '#125a6a'); for (const v of [5, 10]) risco(c, [alp(-17, W / 2 + v, 47 - v * 0.56), alp(19, W / 2 + v, 47 - v * 0.56)], '#17777a', 1.4);
+      for (const u of [-15, 17]) { const [x, y] = alp(u, W / 2 + 14, 0); ret(c, x - 1.8, y - 36, 3.6, 36, '#fff3d8'); ret(c, x + 0.6, y - 36, 1.2, 36, '#c9a88c'); }
       // chaminé
-      const [x, y] = P3(26, -8, H + 30); ret(c, x - 7, y - 24, 8, 30, '#b9694a'); ret(c, x + 1, y - 24, 7, 26, '#8d4830'); for (let i = 0; i < 6; i++) { ret(c, x - 7, y - 20 + i * 5, 8, 0.8, '#7a3a24'); ret(c, x + 1, y - 20 + i * 5, 7, 0.8, '#60281a'); } poli(c, [[x - 9, y - 26], [x + 1, y - 22], [x + 10, y - 26], [x + 1, y - 30]], '#d9cbb8'); poli(c, [[x - 5, y - 26], [x + 1, y - 24], [x + 6, y - 26], [x + 1, y - 28]], '#3b2a22');
-      // degrau e capacho
-      const [dx, dy] = P3(-1, W / 2 + 6, 0); poli(c, [[dx - 14, dy - 3], [dx + 10, dy + 9], [dx + 3, dy + 14], [dx - 21, dy + 2]], '#cfc4b4'); poli(c, [[dx - 21, dy + 2], [dx + 3, dy + 14], [dx + 3, dy + 17], [dx - 21, dy + 5]], '#8f8577');
+      const [x, y] = P3(26, -8, H + 32); ret(c, x - 8, y - 24, 9, 32, '#ee7f4a'); ret(c, x + 1, y - 24, 8, 27, '#a83c44'); for (let i = 0; i < 6; i++) { ret(c, x - 8, y - 20 + i * 5.2, 9, 1.2, '#a83c44'); ret(c, x + 1, y - 20 + i * 5.2, 8, 1.2, '#6d2340'); } poli(c, [[x - 11, y - 25], [x + 1, y - 20], [x + 12, y - 25], [x + 1, y - 31]], '#ffe0b0'); poli(c, [[x - 11, y - 25], [x + 1, y - 20], [x + 1, y - 17], [x - 11, y - 22]], '#c98a6a'); poli(c, [[x - 5, y - 25.4], [x + 1, y - 23], [x + 6, y - 25.4], [x + 1, y - 28]], '#2b1433');
+      // degraus
+      for (const [z, o, cor] of [[0, 11, '#8a90b8'], [3, 5, '#c5cce3']]) { const [a, b, d, e] = [P3(-13, W / 2 + 8 + o, z), P3(15, W / 2 + 8 + o, z), P3(15, W / 2, z), P3(-13, W / 2, z)]; poli(c, [a, b, d, e], cor); poli(c, [a, b, [b[0], b[1] + 3], [a[0], a[1] + 3]], '#5f6698'); }
+      // vasos ao lado da porta
+      for (const u of [-24, 27]) { const [vx, vy] = P3(u, W / 2 + 7, 0); ret(c, vx - 4, vy - 7, 8, 8, '#d9593a'); ret(c, vx - 5, vy - 8, 10, 2.6, '#f28a55'); bola(c, vx, vy - 12, 6.4, '#176552', 5); bola(c, vx - 1, vy - 13, 5, '#55ad36', 4); florzinha(c, vx - 3, vy - 15, 3, '#ff6fa8'); florzinha(c, vx + 3, vy - 13, 3, '#c58bff'); }
     }, { sombra: paralelo(L, W, 26) });
   }
   function celeiro() {
     const L = 86; const W = 84; const H = 48;
     return peca('celeiro', [-106, -156, 118, 64], (c) => {
-      parede(c, 'esq', L, W, () => { tabuas(c, L, H, '#cc3b2a'); ret(c, 0, -6, L, 6, '#8d8378'); for (const x of [14, 56]) { ret(c, x, -34, 16, 14, '#fff'); ret(c, x + 2, -32, 12, 10, '#5a2417'); risco(c, [[x + 2, -32], [x + 14, -22]], '#fff', 1.6); risco(c, [[x + 14, -32], [x + 2, -22]], '#fff', 1.6); } });
+      parede(c, 'esq', L, W, () => { tabuas(c, L, H, '#e03a3c'); ret(c, 0, -7, L, 7, '#6e7099'); for (let i = 0; i < L; i += 12) ret(c, i + 1, -6, 10, 4, '#b9c1dc'); for (const x of [14, 56]) { ret(c, x, -34, 16, 14, '#fff'); ret(c, x + 2, -32, 12, 10, '#3a1a48'); risco(c, [[x + 2, -32], [x + 14, -22]], '#fff', 1.6); risco(c, [[x + 14, -32], [x + 2, -22]], '#fff', 1.6); } });
       parede(c, 'dir', L, W, () => {
-        tabuas(c, W, H, '#a92c1f');
-        c.beginPath(); c.moveTo(0, -H); c.lineTo(W / 2, -H - 46); c.lineTo(W, -H); c.fillStyle = '#a92c1f'; c.fill();
-        c.save(); c.clip(); for (let x = 7; x < W; x += 7) ret(c, x, -H - 46, 1, 46, '#7d1d14'); c.restore();
+        tabuas(c, W, H, '#ac2146');
+        c.beginPath(); c.moveTo(0, -H); c.lineTo(W / 2, -H - 46); c.lineTo(W, -H); c.fillStyle = '#ac2146'; c.fill();
+        c.save(); c.clip(); for (let x = 7; x < W; x += 7) ret(c, x, -H - 46, 1.5, 46, '#741640'); c.restore();
       });
-      telhado(c, L, W, H, 46, 8, '#7b4a35', 'rgba(0,0,0,0)');
+      telhado(c, L, W, H, 46, 9, '#40479c', 'rgba(0,0,0,0)');
       parede(c, 'dir', L, W, () => {
-        ret(c, 20, -42, 44, 42, '#fff'); ret(c, 23, -39, 18, 39, '#8f2116'); ret(c, 43, -39, 18, 39, '#8f2116');
+        ret(c, 20, -42, 44, 42, '#fff'); ret(c, 23, -39, 18, 39, '#c92c3c'); ret(c, 43, -39, 18, 39, '#c92c3c');
         for (const x of [23, 43]) { risco(c, [[x + 1, -38], [x + 17, -1]], '#fff', 2.6); risco(c, [[x + 17, -38], [x + 1, -1]], '#fff', 2.6); }
-        ret(c, 33, -H - 23, 18, 18, '#fff'); ret(c, 35, -H - 21, 14, 14, '#4a1c12'); for (let i = 0; i < 11; i++) risco(c, [[36 + i * 1.2, -H - 8], [35 + i * 1.4, -H - 13 - (i % 3)]], i % 2 ? '#f2c040' : '#d99a22', 1.6);
+        ret(c, 33, -H - 23, 18, 18, '#fff'); ret(c, 35, -H - 21, 14, 14, '#3a1a48'); for (let i = 0; i < 11; i++) risco(c, [[36 + i * 1.2, -H - 8], [35 + i * 1.4, -H - 13 - (i % 3)]], i % 2 ? '#f2c040' : '#d99a22', 1.6);
       });
     }, { sombra: paralelo(L, W, 28) });
   }
   function galinheiro() {
     const L = 40; const W = 36; const H = 20;
     return peca('galinheiro', [-52, -66, 60, 32], (c) => {
-      parede(c, 'esq', L, W, () => { tabuas(c, L, H, '#e28ab0', 5); ret(c, 13, -15, 14, 15, '#fff'); c.beginPath(); c.arc(20, -8, 5, 3.14, 0); c.lineTo(25, 0); c.lineTo(15, 0); c.fillStyle = '#4a2418'; c.fill(); });
-      parede(c, 'dir', L, W, () => { tabuas(c, W, H, '#c46a92', 5); bola(c, W / 2, -10, 5, '#fff'); bola(c, W / 2, -10, 3.4, '#4a2418'); });
-      telhado(c, L, W, H, 18, 5, '#b0417a', '#d27aa2');
+      parede(c, 'esq', L, W, () => { tabuas(c, L, H, '#a56be0', 5); ret(c, 13, -15, 14, 15, '#fff'); c.beginPath(); c.arc(20, -8, 5, 3.14, 0); c.lineTo(25, 0); c.lineTo(15, 0); c.fillStyle = '#4a2418'; c.fill(); });
+      parede(c, 'dir', L, W, () => { tabuas(c, W, H, '#7440b8', 5); bola(c, W / 2, -10, 5, '#fff'); bola(c, W / 2, -10, 3.4, '#4a2418'); });
+      telhado(c, L, W, H, 18, 5, '#ec4488', '#7440b8');
     }, { sombra: paralelo(L, W, 12) });
   }
   function barraca() {
@@ -493,13 +501,13 @@
   }
   function poco() {
     return peca('poco', [-32, -66, 34, 18], (c) => {
-      c.fillStyle = degrade(c, -20, 0, 20, 0, '#d3d3cf', '#a2a4a6', '#70737c'); c.fill(new Path2D('M-20 -16V2A20 10 0 0 0 20 2V-16Z'));
+      c.fillStyle = degrade(c, -20, 0, 20, 0, '#b9c1dc', '#8a90b8', '#54588c'); c.fill(new Path2D('M-20 -16V2A20 10 0 0 0 20 2V-16Z'));
       for (let j = 0; j < 3; j++) for (let i = 0; i < 6; i++) { const a = 0.25 + (i + (j % 2) * 0.5) * 0.5; if (a < 3) curva(c, `M${Math.cos(a) * 20} ${-12 + j * 6 + Math.sin(a) * 10}v5`, 'rgba(50,50,60,.5)', 1); }
       for (const y of [-10, -4]) { c.beginPath(); c.ellipse(0, y, 20, 10, 0, 0, 3.14); c.strokeStyle = 'rgba(50,50,60,.45)'; c.lineWidth = 1; c.stroke(); }
-      bola(c, 0, -16, 21, '#e4e4e0', 10.5); bola(c, 0, -16, 15.5, '#17486c', 7.4); bola(c, -3, -14.6, 9, '#3a87b8', 3.4);
+      bola(c, 0, -16, 21, '#dbe4f4', 10.5); bola(c, 0, -16, 15.5, '#17486c', 7.4); bola(c, -3, -14.6, 9, '#3a87b8', 3.4);
       for (const x of [-17, 17]) { ret(c, x - 2, -50, 4, 34, '#8f5c30'); ret(c, x - 2, -50, 1.3, 34, '#c98f55'); }
       risco(c, [[-17, -40], [17, -40]], '#6d4322', 3); risco(c, [[2, -40], [2, -24]], '#ead2a0', 1.2); ret(c, -2, -26, 8, 8, '#a8713c'); ret(c, -2, -24, 8, 1.4, '#5c5f66');
-      poli(c, [[-27, -46], [0, -62], [27, -46], [0, -36]], '#c4512f'); poli(c, [[-27, -46], [0, -62], [0, -36]], '#e2734a'); risco(c, [[-20, -46], [-2, -56]], '#f0a07c', 1);
+      poli(c, [[-29, -46], [0, -64], [29, -46], [0, -34]], '#2c55b8'); poli(c, [[-29, -46], [0, -64], [0, -34]], '#4b8df0'); for (const k of [0.3, 0.6]) { risco(c, [[-29 + 29 * k, -46 - 18 * k], [-29 + 29 * k + 26 * (1 - k) + 0, -46 - 18 * k + 11 * (1 - k)]], '#2342a0', 1.4); } risco(c, [[-26, -46], [-1, -61]], '#a8d8ff', 1.8);
     }, { sombra: sombraOval(24, 11, 6, 4) });
   }
   function espantalho() {
@@ -525,11 +533,11 @@
     return peca(`cerca|${dir}`, [-22, -34, 22, 16], (c) => {
       const a = [-15, -7.5 * dir]; const b = [15, 7.5 * dir];
       for (const h of [7, 16]) {
-        c.beginPath(); c.moveTo(a[0], a[1] - h); c.lineTo(b[0], b[1] - h); c.strokeStyle = '#94602f'; c.lineWidth = 4.2; c.lineCap = 'butt'; c.stroke();
-        c.beginPath(); c.moveTo(a[0], a[1] - h - 1); c.lineTo(b[0], b[1] - h - 1); c.strokeStyle = '#d6a066'; c.lineWidth = 1.6; c.stroke();
+        c.beginPath(); c.moveTo(a[0], a[1] - h); c.lineTo(b[0], b[1] - h); c.strokeStyle = '#8a4430'; c.lineWidth = 5; c.lineCap = 'butt'; c.stroke();
+        c.beginPath(); c.moveTo(a[0], a[1] - h - 1); c.lineTo(b[0], b[1] - h - 1); c.strokeStyle = '#f2a45e'; c.lineWidth = 2.2; c.stroke();
       }
-      const [x, y] = a; ret(c, x - 3.2, y - 22, 6.4, 24, degrade(c, x - 3, 0, x + 3, 0, '#d9a56a', '#a36c3a', '#7c4d26')); bola(c, x, y - 22, 3.2, '#efc793', 1.8); bola(c, x, y + 2, 3.2, '#7c4d26', 1.6);
-    }, { contorno: 0.7 });
+      const [x, y] = a; ret(c, x - 3.2, y - 22, 6.4, 24, degrade(c, x - 3, 0, x + 3, 0, '#f2a45e', '#b8623a', '#6d2f3c')); bola(c, x, y - 22, 3.4, '#ffd9a0', 2); bola(c, x, y + 2, 3.2, '#7c4d26', 1.6);
+    }, { contorno: 1.1 });
   }
   function caixote() {
     return peca('caixote', [-20, -32, 22, 14], (c) => {
@@ -549,6 +557,131 @@
       for (const y of [-32, -24]) risco(c, [[-w + 4, y], [w - 4, y + 0.6]], 'rgba(90,50,20,.32)', 0.9); bola(c, -w + 4, -36, 1.2, '#6d4322'); bola(c, w - 4, -36, 1.2, '#6d4322');
       if (letra) { c.textAlign = 'center'; c.fillStyle = '#fff4d6'; c.strokeStyle = TINTA; c.lineWidth = 3; c.lineJoin = 'round'; c.strokeText(texto, 0, -23, w * 2 - 8); c.fillText(texto, 0, -23, w * 2 - 8); }
     }, { sombra: sombraOval(22, 5, 4, 1) });
+  }
+
+  // ---- enfeites grandes e miudezas ----
+  function silo() {
+    return peca('silo', [-30, -132, 36, 18], (c) => {
+      c.fillStyle = degrade(c, -22, 0, 22, 0, '#e8f0fa', '#aebbdc', '#6b72a8'); c.fill(new Path2D('M-22 0V-88H22V0A22 11 0 0 1 -22 0Z'));
+      for (let i = 0; i < 9; i++) { curva(c, `M-22 ${-6 - i * 10}A22 11 0 0 0 22 ${-6 - i * 10}`, '#565c96', 1.5); curva(c, `M-20 ${-4.4 - i * 10}A22 11 0 0 0 4 ${4.6 - i * 10}`, '#ffffff', 1.1); }
+      c.fillStyle = degrade(c, -23, 0, 23, 0, '#ff9a4a', '#e8453c', '#9a1f50'); c.fill(new Path2D('M-24 -86C-22 -118 22 -118 24 -86A24 12 0 0 1 -24 -86Z')); for (const x of [-15, -5, 6, 15]) curva(c, `M0 -110Q${x * 1.1} -102 ${x} -76`, '#ffd06a', 1.8); bola(c, 0, -111, 4, '#ffd42e', 3);
+      ret(c, 8, -70, 1.6, 74, '#3f447c'); ret(c, 14, -70, 1.6, 71, '#3f447c'); for (let i = 0; i < 12; i++) ret(c, 8, -66 + i * 6, 7, 1.4, '#3f447c');
+    }, { sombra: sombraOval(30, 14, 8, 3) });
+  }
+  function moinho() {
+    return peca('moinho', [-74, -172, 74, 22], (c) => {
+      c.fillStyle = degrade(c, -30, 0, 30, 0, '#fff6e2', '#f2cfae', '#a87694'); c.fill(new Path2D('M-30 0L-22 -92H22L30 0A30 15 0 0 1 -30 0Z'));
+      for (const [x, y, w] of [[-20, -20, 9], [6, -14, 9], [-12, -48, 8], [10, -56, 8], [-18, -72, 7], [12, -30, 8]]) { ret(c, x, y, w, 4, '#d9a58c'); ret(c, x, y, w, 1.4, '#ffffff'); }
+      ret(c, -9, -27, 18, 38, '#6d2f3c'); ret(c, -7, -25, 14, 36, '#c8623a'); for (const x of [-3, 2]) ret(c, x, -25, 1.4, 36, '#7a3040'); bola(c, 4.5, -6, 1.6, '#ffd42e');
+      for (const [x, y] of [[-11, -68], [8, -50]]) { ret(c, x - 1.6, y - 1.6, 11, 13, '#6d2f3c'); ret(c, x, y, 8, 10, '#5cb8f0'); ret(c, x, y, 8, 4, '#b8f0ff'); }
+      c.fillStyle = degrade(c, -26, 0, 26, 0, '#ff6a5a', '#e0304a', '#8a1a52'); c.fill(new Path2D('M-27 -90Q0 -146 0 -136Q0 -146 27 -90A27 13 0 0 1 -27 -90Z')); for (let i = 1; i < 4; i++) curva(c, `M${-27 + i * 5.5} ${-90 - i * 11}A${27 - i * 5} 12 0 0 0 ${27 - i * 5.5} ${-90 - i * 11}`, '#8a1a52', 1.6);
+      c.save(); c.translate(-4, -96); for (let k = 0; k < 4; k++) { c.save(); c.rotate(0.5 + k * 1.571); risco(c, [[0, 0], [0, -66]], '#7a3a34', 3.4); for (let i = 0; i < 6; i++) ret(c, 1.6, -64 + i * 9, 14, 1.8, '#c8743f'); ret(c, 14, -64, 2, 48, '#c8743f'); ret(c, 7.4, -64, 1.6, 48, '#f0a45c'); c.restore(); } bola(c, 0, 0, 5, '#5c2a3c'); bola(c, -1, -1, 2.6, '#ffd06a'); c.restore();
+    }, { sombra: sombraOval(40, 18, 10, 4) });
+  }
+  function estufa() {
+    const L = 78; const W = 40;
+    return peca('estufa', [-66, -76, 74, 40], (c) => {
+      const rnd = sorteio(12); poli(c, [P3(-L / 2, -W / 2, 0), P3(L / 2, -W / 2, 0), P3(L / 2, W / 2, 0), P3(-L / 2, W / 2, 0)], '#7a3a3a');
+      for (let i = 0; i < 26; i++) { const [x, y] = P3(-34 + (i % 9) * 8.4, -12 + Math.floor(i / 9) * 12, 0); folha(c, x, y, 13 + rnd() * 9, 5, -0.5, '#1c7350', false); folha(c, x, y, 13 + rnd() * 9, 5, 0.5, '#55ad36', false); if (i % 3 === 0) florzinha(c, x, y - 17, 4.4, ['#ffd42e', '#ff5d9b'][i % 2]); }
+      const arco = (u) => { const p = []; for (let i = 0; i <= 14; i++) { const a = (i / 14) * 3.1416; p.push(P3(u, Math.cos(a) * W / 2, Math.sin(a) * 40 + 8)); } return [P3(u, W / 2, 0), ...p, P3(u, -W / 2, 0)]; };
+      const a0 = arco(-L / 2); const a1 = arco(L / 2);
+      for (let i = 0; i < a0.length - 1; i++) poli(c, [a0[i], a1[i], a1[i + 1], a0[i + 1]], i < 5 ? 'rgba(120,215,255,.38)' : i < 9 ? 'rgba(220,250,255,.6)' : 'rgba(60,130,220,.25)');
+      poli(c, a1, 'rgba(110,190,250,.42)');
+      for (const i of [3, 8]) risco(c, [a0[i], a1[i]], '#ffffff', 1.6); risco(c, [a0[1], a1[1]], '#b8623a', 2.4);
+      for (let k = 0; k < 5; k++) { const p = arco(-L / 2 + (k * L) / 4); risco(c, p, '#9a4a3c', 3.2); risco(c, p.map(([x, y]) => [x - 0.7, y - 0.8]), '#f2a06a', 1.3); }
+      risco(c, [P3(L / 2, 8, 0), P3(L / 2, 8, 34), P3(L / 2, -8, 34), P3(L / 2, -8, 0)], '#9a4a3c', 2.4);
+    }, { sombra: paralelo(L, W, 14) });
+  }
+  function trator() {
+    return peca('trator', [-48, -70, 52, 22], (c) => {
+      const roda = (x, y, r, w) => { bola(c, x + w, y, r * 0.86, '#1c1a3a', r); bola(c, x, y, r * 0.86, '#3a3a66', r); for (let i = 0; i < 12; i++) { const a = i * 0.524; bola(c, x + Math.cos(a) * r * 0.76, y + Math.sin(a) * r * 0.9, r * 0.13, '#6a6d9c'); } bola(c, x, y, r * 0.5, '#ffb52b', r * 0.58); bola(c, x - 1, y - 1, r * 0.3, '#fff0a0', r * 0.34); bola(c, x, y, r * 0.14, '#5c2a3c'); };
+      roda(-22, -13, 15, 5); roda(25, -4, 10, 4);
+      // capô, com quatro faces simples
+      poli(c, [[2, -36], [22, -26], [40, -34], [20, -44]], '#6cc4ff'); poli(c, [[2, -36], [22, -26], [22, -8], [2, -18]], '#2f86e8'); poli(c, [[22, -26], [40, -34], [40, -17], [22, -8]], '#1c4fb0');
+      for (let i = 0; i < 4; i++) risco(c, [[25 + i * 4, -25 - i * 1.8], [25 + i * 4, -12 - i * 1.8]], '#0f2f78', 1.6); risco(c, [[5, -32], [20, -24.6]], '#b8ecff', 1.8); bola(c, 25, -23, 2.4, '#fff0a0'); bola(c, 38, -29, 2.4, '#fff0a0');
+      // cabine
+      poli(c, [[-28, -30], [-4, -18], [10, -25], [-14, -37]], '#d8432f'); poli(c, [[-28, -30], [-4, -18], [-4, -10], [-28, -22]], '#ff7a3c');
+      poli(c, [[-24, -56], [-5, -47], [-5, -20], [-26, -31]], '#8fe0ff'); poli(c, [[-5, -47], [8, -53], [9, -26], [-5, -20]], '#3f9fe0'); poli(c, [[-22, -36], [-12, -50], [-8, -48], [-18, -32]], 'rgba(255,255,255,.7)');
+      for (const p of [[[-24, -56], [-26, -31]], [[-5, -47], [-5, -20]], [[8, -53], [9, -26]], [[-15, -52], [-16, -26]]]) risco(c, p, '#233c94', 2.4);
+      poli(c, [[-28, -57], [-5, -46], [12, -54], [-11, -65]], '#ff9a4a'); poli(c, [[-28, -57], [-5, -46], [-5, -42], [-28, -53]], '#d8432f'); poli(c, [[-5, -46], [12, -54], [12, -50], [-5, -42]], '#9a1f40');
+      c.beginPath(); c.arc(-21, -14, 19, 3.5, 5.6); c.strokeStyle = '#ff7a3c'; c.lineWidth = 5; c.stroke(); risco(c, [[14, -39], [14, -56]], '#54588c', 3); bola(c, 14, -56, 2.4, '#b9c1dc', 1.6);
+      roda(-15, -9, 18, -3); roda(17, 2, 11, -2);
+    }, { sombra: sombraOval(44, 15, 3, 3) });
+  }
+  function casinha() {
+    const L = 26; const W = 26; const H = 15;
+    return peca('casinha', [-38, -46, 42, 24], (c) => {
+      parede(c, 'esq', L, W, () => tabuas(c, L, H, '#4b8df0', 6)); parede(c, 'dir', L, W, () => { tabuas(c, W, H, '#2c55b8', 6); c.beginPath(); c.arc(W / 2, -8, 6, 3.14, 0); c.lineTo(W / 2 + 6, 0); c.lineTo(W / 2 - 6, 0); c.fillStyle = '#2b1433'; c.fill(); c.strokeStyle = '#fff3d8'; c.lineWidth = 1.8; c.stroke(); });
+      telhado(c, L, W, H, 13, 5, '#ec4488', '#2c55b8');
+    }, { sombra: paralelo(L, W, 8) });
+  }
+  function barris() {
+    return peca('barris', [-26, -34, 28, 16], (c) => {
+      for (const [x, y] of [[-10, -4], [11, -2], [0, 6]]) { c.fillStyle = degrade(c, x - 9, 0, x + 9, 0, '#f2a45e', '#b8623a', '#6d2f3c'); c.fill(new Path2D(`M${x - 8} ${y - 20}Q${x - 12} ${y - 9} ${x - 8} ${y}Q${x} ${y + 5} ${x + 8} ${y}Q${x + 12} ${y - 9} ${x + 8} ${y - 20}Z`)); for (const d of [-15, -5]) curva(c, `M${x - 10} ${y + d}Q${x} ${y + d + 5} ${x + 10} ${y + d}`, '#54588c', 2.2); bola(c, x, y - 20, 8, '#5c2a3c', 3.6); bola(c, x, y - 19.6, 6, '#3f9fe0', 2.5); bola(c, x - 1.6, y - 20.2, 2.4, '#d3f4ff', 0.9); }
+    }, { sombra: sombraOval(24, 9, 3, 3) });
+  }
+  function lenha() {
+    return peca('lenha', [-32, -30, 34, 16], (c) => {
+      const tora = (x, y) => { poli(c, [[x, y - 5], [x + 26, y - 18], [x + 28, y - 9], [x + 2, y + 5]], '#8a4430'); risco(c, [[x + 4, y - 5], [x + 24, y - 15]], '#d98a52', 1.8); risco(c, [[x + 6, y], [x + 26, y - 10]], '#5c2a3c', 1.4); bola(c, x, y, 5.4, '#7a3a34', 5.8); bola(c, x, y, 4.4, '#ffcf94', 4.8); bola(c, x, y, 2.4, '#d98a52', 2.6); bola(c, x, y, 1, '#ffcf94'); };
+      for (const [x, y] of [[-22, -2], [-11, 4], [0, 10], [-16, -11], [-5, -5], [-10, -19]]) tora(x, y);
+    }, { sombra: sombraOval(28, 10, 4, 3) });
+  }
+  function girassois(n) {
+    return peca(`girassois|${n}`, [-30, -54, 30, 12], (c) => {
+      const rnd = sorteio(n * 17 + 3); const pes = Array.from({ length: 6 }, (_, i) => [(i - 2.5) * 9, (i - 2.5) * -4.5 + (i % 2) * 4 + 2]).sort((a, b) => a[1] - b[1]);
+      for (const [x, y] of pes) {
+        const h = 27 + rnd() * 9; risco(c, [[x, y], [x + 1, y - h]], '#176552', 2.6); for (let k = 0; k < 4; k++) folha(c, x, y - 4 - k * 6, 12, 5, k % 2 ? 1.2 : -1.2, k % 2 ? '#55ad36' : '#24893f', false);
+        for (let k = 0; k < 12; k++) folha(c, x + 1, y - h, 9, 3.2, k * 0.524, k % 2 ? '#ffb12a' : '#ffe14a', false); bola(c, x + 1, y - h, 4.4, '#6d2f3c'); bola(c, x, y - h - 1, 2, '#b8623a');
+      }
+    }, { contorno: 0.9, sombra: sombraOval(26, 9, 3, 1) });
+  }
+  function jardim(n) {
+    return peca(`jardim|${n}`, [-38, -30, 38, 22], (c) => {
+      const rnd = sorteio(n * 23 + 5); for (let i = 0; i < 14; i++) { const a = (i / 14) * 6.283; const x = Math.cos(a) * 31; const y = 2 + Math.sin(a) * 13; bola(c, x, y + 1, 5, '#54588c', 3.8); bola(c, x, y - 0.6, 4.6, '#a4aed0', 3.2); bola(c, x - 1, y - 1.8, 2.2, '#eaf1fb', 1.2); }
+      bola(c, 0, 2, 27, '#5c2f3c', 10.5); const cores = [['#ff6fa8', '#ffb6d6'], ['#c58bff', '#ff6fa8'], ['#ffd42e', '#ff7a3c']][n % 3];
+      const pes = Array.from({ length: 16 }, (_, i) => { const d = Math.sqrt((i + 0.5) / 16); return [Math.cos(i * 2.4) * d * 24, 2 + Math.sin(i * 2.4) * d * 8]; }).sort((a, b) => a[1] - b[1]);
+      for (const [x, y] of pes) { folha(c, x, y, 9, 3.4, -0.8, '#1c7350', false); folha(c, x, y, 9, 3.4, 0.8, '#55ad36', false); florzinha(c, x, y - 8 - rnd() * 6, 4.6, cores[Math.floor(rnd() * 2)]); }
+    }, { sombra: sombraOval(36, 15, 2, 4) });
+  }
+  function varal() {
+    return peca('varal', [-52, -62, 52, 28], (c) => {
+      for (const x of [-42, 42]) { const y = x * 0.5; ret(c, x - 2, y - 50, 4, 52, '#b8623a'); ret(c, x - 2, y - 50, 1.5, 52, '#ffcf94'); risco(c, [[x - 7, y - 47], [x + 7, y - 51]], '#b8623a', 3); }
+      curva(c, 'M-42 -68Q0 -40 42 -26', '#fff3d8', 1.2); [['#ff5d7a', 16], ['#5cc8ff', 13], ['#ffd42e', 18], ['#8fe06a', 12], ['#c58bff', 16]].forEach(([cor, h], i) => { const x = -34 + i * 14; const y = -62 + i * 8.4 + (i === 2 ? 1 : 0); poli(c, [[x, y], [x + 11, y + 5.5], [x + 11, y + 5.5 + h], [x, y + h]], cor); poli(c, [[x + 7, y + 3.5], [x + 11, y + 5.5], [x + 11, y + 5.5 + h], [x + 7, y + 3.5 + h]], escura(cor, 0.24)); risco(c, [[x + 1, y + 4], [x + 7, y + 7]], clara(cor, 0.6), 1.6); });
+    }, { sombra: (c) => { poli(c, [[-44, -22], [44, 22], [52, 20], [-36, -24]], c.fillStyle); } });
+  }
+  function banco() {
+    return peca('banco', [-24, -28, 26, 14], (c) => { const q = (u, v, z) => P3(u, v, z); for (const [u, v] of [[-14, -5], [14, -5], [-14, 6], [14, 6]]) { const [x, y] = q(u, v, 0); ret(c, x - 1.6, y - 10, 3.2, 10, '#6d2f3c'); } poli(c, [q(-17, -7, 10), q(17, -7, 10), q(17, 8, 10), q(-17, 8, 10)], '#d98a52'); risco(c, [q(-17, 1, 10), q(17, 1, 10)], '#8a4430', 1.6); poli(c, [q(-17, 8, 10), q(17, 8, 10), q(17, 8, 7), q(-17, 8, 7)], '#8a4430'); poli(c, [q(-17, -7, 22), q(17, -7, 22), q(17, -7, 15), q(-17, -7, 15)], '#f2a45e'); }, { sombra: sombraOval(20, 8, 3, 3) });
+  }
+  function cogumelos(n) {
+    return peca(`cogumelos|${n}`, [-16, -20, 18, 7], (c) => { for (const [x, y, r] of [[-7, 0, 5], [6, 1, 6.6], [0, 3, 4]]) { ret(c, x - 1.8, y - r * 1.5, 3.6, r * 1.5, '#ffe9cf'); c.beginPath(); c.ellipse(x, y - r * 1.3, r, r * 0.95, 0, 3.14, 0); c.fillStyle = n % 2 ? '#ff5a3d' : '#ff9a3c'; c.fill(); bola(c, x, y - r * 1.3, r, n % 2 ? '#b81f4a' : '#c4532c', r * 0.28); bola(c, x - r * 0.3, y - r * 1.75, r * 0.24, '#fff'); bola(c, x + r * 0.4, y - r * 1.6, r * 0.18, '#fff'); } }, { sombra: sombraOval(12, 4, 2, 1) });
+  }
+  function engradado(tipo) {
+    return peca(`engradado|${tipo}`, [-26, -38, 28, 16], (c) => {
+      const L = 28; const W = 20; const tab = (w, cor) => { for (let i = 0; i < 3; i++) { ret(c, 0, -14 + i * 5, w, 4.4, cor); ret(c, 0, -14 + i * 5, w, 1.4, clara(cor, 0.4)); } ret(c, 0, -14, 3, 15, escura(cor, 0.3)); ret(c, w - 3, -14, 3, 15, escura(cor, 0.3)); };
+      parede(c, 'esq', L, W, () => { ret(c, 0, -14, L, 15, '#5c2a3c'); tab(L, '#e0904e'); }); parede(c, 'dir', L, W, () => { ret(c, 0, -14, W, 15, '#4c2444'); tab(W, '#a8543c'); });
+      poli(c, [P3(-14, 10, 14), P3(14, 10, 14), P3(14, -10, 14), P3(-14, -10, 14)], '#4c2444');
+      for (let v = 0; v < 2; v++) for (let u = 0; u < 3; u++) { const [x, y] = P3(-9 + u * 9, -5 + v * 9, 15); if (tipo === 'repolho') { bola(c, x, y - 1, 7, '#176552', 5.6); bola(c, x - 0.6, y - 2, 5.8, '#55ad36', 4.6); bola(c, x - 1, y - 3, 3.6, '#c8ee6a', 2.6); } else if (tipo === 'abobora') { bola(c, x, y - 1, 6.6, '#b8431c', 5.4); bola(c, x - 0.6, y - 1.6, 5.4, '#ff8416', 4.8); bola(c, x - 1.6, y - 2.6, 2, '#ffd06a', 2.6); ret(c, x - 1, y - 8, 2, 3, '#24893f'); } else { for (const g of [-0.7, 0, 0.7]) folha(c, x, y, 13, 4, g, g ? '#24893f' : '#8fd046', false); bola(c, x, y, 3.6, '#ff6a24', 3); } }
+    }, { sombra: sombraOval(24, 9, 4, 3) });
+  }
+  function ovelha() {
+    return peca('ovelha', [-28, -34, 28, 8], (c) => {
+      for (const x of [-11, -5, 8, 13]) risco(c, [[x, -10], [x, -1]], '#4a3a5c', 3.6);
+      for (const [x, y, r] of [[-14, -16, 8], [-6, -22, 9], [4, -22, 9], [11, -16, 8], [-8, -12, 9], [4, -11, 9]]) bola(c, x, y + 1.6, r, '#a99cc4', r * 0.9); for (const [x, y, r] of [[-14, -17, 7], [-6, -23, 8], [4, -23, 8], [10, -17, 7], [-2, -15, 9]]) bola(c, x, y, r, '#f4ecf4', r * 0.86); for (const [x, y] of [[-13, -20], [-5, -26], [5, -26], [-3, -18], [8, -19]]) curva(c, `M${x - 3} ${y}q3 -4 6 0`, '#ffffff', 2);
+      bola(c, 18, -18, 5.6, '#5a4870', 7); bola(c, 12, -22, 4, '#5a4870', 2, 0.4); bola(c, 16, -25, 5, '#f4ecf4', 3.4); bola(c, 20, -19, 1.4, '#fff'); bola(c, 20.4, -19, 0.8, TINTA);
+    }, { sombra: sombraOval(21, 7, 2, 0) });
+  }
+  function porco() {
+    return peca('porco', [-28, -30, 30, 8], (c) => {
+      for (const x of [-12, -6, 7, 13]) risco(c, [[x, -8], [x, -1]], x < 0 ? '#c4597a' : '#e8809a', 4.4); curva(c, 'M-20 -17q-6 -1 -4 -5q3 -2 3 2', '#e8809a', 2);
+      bola(c, -2, -14, 19, '#d0607f', 11); bola(c, -3, -16, 17, '#ff9db0', 9); bola(c, -7, -19, 9, '#ffc9d0', 3.6); bola(c, -8, -10, 4, '#b84a70', 2.4);
+      bola(c, 16, -16, 8.6, '#e8809a', 8); bola(c, 15, -18, 7, '#ffb0be', 6); forma(c, 'M9 -23L10 -30L16 -24ZM18 -25L24 -29L23 -21Z', '#d0607f'); bola(c, 23, -14, 4, '#ffc9d0', 4.4); bola(c, 22, -14, 0.9, '#a03a5c'); bola(c, 24.6, -14, 0.9, '#a03a5c'); bola(c, 17, -19, 1.4, TINTA, 1.8);
+    }, { sombra: sombraOval(22, 7, 2, 0) });
+  }
+  function gato(cor) {
+    return peca(`gato|${cor}`, [-16, -28, 16, 6], (c) => {
+      curva(c, 'M-7 -2q-9 -1 -6 -10', cor, 3.2); forma(c, 'M-8 1Q-10 -12 0 -16L6 -14Q8 -4 7 1Z', cor); risco(c, [[-5, -9], [-1, -8]], escura(cor, 0.4), 1.6); risco(c, [[-6, -5], [-2, -4]], escura(cor, 0.4), 1.6); bola(c, 4, 0, 3, clara(cor, 0.6), 1.8);
+      bola(c, 3, -18, 6.4, cor, 5.4); forma(c, 'M-3 -20L-3 -27L2 -22ZM4 -22L8 -27L9 -19Z', cor); bola(c, 1, -18.4, 1.4, '#8fe06a', 1.8); bola(c, 6, -18.4, 1.4, '#8fe06a', 1.8); bola(c, 1, -18.4, 0.6, TINTA, 1.6); bola(c, 6, -18.4, 0.6, TINTA, 1.6); bola(c, 3.6, -15.6, 2, clara(cor, 0.7), 1.3);
+    }, { contorno: 1, sombra: sombraOval(11, 4, 1, 0) });
   }
 
   // ---- bichos: quadro 0 ou 1 alterna o passo ----
@@ -595,20 +728,18 @@
   }
 
   // ---- chão pintado de uma vez ----
+  // Chapado de cor viva com manchas de borda seca, tufos de capim em grupo e florzinhas soltas.
   function grama(c, x0, y0, w, h, estacao, rnd) {
     const [base, luz, sombra, brilho] = ESTACAO[estacao].grama;
     c.fillStyle = base; c.fillRect(x0, y0, w, h);
-    for (let i = 0; i < 110; i++) {
-      const x = x0 + rnd() * w; const y = y0 + rnd() * h; const r = 50 + rnd() * 120;
-      const g = c.createRadialGradient(x, y, 0, x, y, r); const cor = i % 2 ? luz : sombra;
-      g.addColorStop(0, `${cor}88`); g.addColorStop(1, `${cor}00`); c.save(); c.translate(0, y * 0.45); c.scale(1, 0.55); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); c.restore();
+    const mancha = (cor, n, t) => { c.fillStyle = cor; c.beginPath(); for (let i = 0; i < (w * h * n) / 1e5; i++) { const x = x0 + rnd() * w; const y = y0 + rnd() * h; for (let k = 0; k < 5; k++) { const px = x + (rnd() - 0.5) * t * 2; const py = y + (rnd() - 0.5) * t * 0.7; const r = t * (0.45 + rnd() * 0.5); c.moveTo(px + r, py); c.ellipse(px, py, r, r * 0.46, 0, 0, 7); } } c.fill(); };
+    mancha(mistura(base, sombra, 0.5), 4, 44); mancha(mistura(base, luz, 0.6), 5, 30); mancha(luz, 4, 13);
+    for (const [cor, dx] of [[sombra, 1.1], [brilho, 0]]) {
+      const r = sorteio(91); c.beginPath();
+      for (let i = 0; i < w * h * 0.0011; i++) { const x = x0 + r() * w + dx; const y = y0 + r() * h + dx * 0.6; const k = 5 + r() * 3; c.moveTo(x - 1, y); c.lineTo(x - 3.6, y - k * 0.7); c.moveTo(x, y); c.lineTo(x, y - k); c.moveTo(x + 1, y); c.lineTo(x + 3.6, y - k * 0.7); }
+      c.strokeStyle = cor; c.lineWidth = dx ? 2.4 : 1.4; c.lineCap = 'round'; c.stroke();
     }
-    // milhares de folhinhas, agrupadas por cor para desenhar rápido
-    for (const [cor, n, t] of [[sombra, 0.0052, 4.5], [luz, 0.005, 4], [brilho, 0.0022, 3.4], [escura(sombra, 0.22), 0.0012, 5]]) {
-      c.beginPath();
-      for (let i = 0; i < w * h * n; i++) { const x = x0 + rnd() * w; const y = y0 + rnd() * h; const k = t * (0.6 + rnd() * 0.8); c.moveTo(x, y); c.quadraticCurveTo(x + (rnd() - 0.5) * 2, y - k * 0.6, x + (rnd() - 0.5) * 3.4, y - k); }
-      c.strokeStyle = cor; c.lineWidth = 1; c.lineCap = 'round'; c.stroke();
-    }
+    if (ESTACAO[estacao].flores) for (let i = 0; i < w * h * 0.00016 * ESTACAO[estacao].flores; i++) { const x = x0 + rnd() * w; const y = y0 + rnd() * h; bola(c, x + 0.6, y + 1, 2.6, sombra, 2); bola(c, x, y, 2.3, ['#ffffff', '#ffe14a', '#ff9ccb'][i % 3], 1.8); bola(c, x, y, 0.9, '#ff9a2e', 0.8); }
   }
   // Mancha de terra com borda irregular e capim por cima da beirada. passos: pontos do contorno.
   function terreiro(c, pontos, cores, estacao, rnd, folga = 6) {
@@ -619,26 +750,28 @@
       for (let k = 0; k < n; k++) borda.push([x + ((bx - x) * k) / n + (rnd() - 0.5) * folga, y + ((by - y) * k) / n + (rnd() - 0.5) * folga * 0.6]);
     });
     const traco = () => { c.beginPath(); borda.forEach(([x, y], i) => { const [nx, ny] = borda[(i + 1) % borda.length]; if (!i) c.moveTo((x + nx) / 2, (y + ny) / 2); else c.quadraticCurveTo(x, y, (x + nx) / 2, (y + ny) / 2); }); const [a, b] = borda; c.quadraticCurveTo(...a, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); c.closePath(); };
-    traco(); c.strokeStyle = `${escura(E[2], 0.35)}aa`; c.lineWidth = 7; c.stroke();
-    traco(); c.fillStyle = cores[0]; c.fill(); c.strokeStyle = cores[1]; c.lineWidth = 3; c.stroke();
+    traco(); c.strokeStyle = escura(E[2], 0.25); c.lineWidth = 9; c.stroke();
+    traco(); c.fillStyle = cores[0]; c.fill(); c.strokeStyle = cores[1]; c.lineWidth = 3.4; c.stroke();
     c.save(); traco(); c.clip();
     const xs = borda.map((p) => p[0]); const ys = borda.map((p) => p[1]); const x0 = Math.min(...xs); const y0 = Math.min(...ys); const w = Math.max(...xs) - x0; const h = Math.max(...ys) - y0;
-    for (let i = 0; i < (w * h) / 95; i++) bola(c, x0 + rnd() * w, y0 + rnd() * h, 0.7 + rnd() * 2.4, [cores[1], cores[2], cores[2]][i % 3], 0.5 + rnd());
+    // poças de luz grandes e pedrinhas, em vez de granulado
+    for (let i = 0; i < (w * h) / 900; i++) { const r = 7 + rnd() * 15; bola(c, x0 + rnd() * w, y0 + rnd() * h, r, cores[2], r * 0.42); }
+    for (let i = 0; i < (w * h) / 1300; i++) { const x = x0 + rnd() * w; const y = y0 + rnd() * h; bola(c, x + 0.7, y + 1, 2.8, cores[1], 1.8); bola(c, x, y, 2.3, clara(cores[2], 0.5), 1.4); }
     c.restore();
-    for (const [x, y] of borda) for (let k = 0; k < 4; k++) { const px = x + (rnd() - 0.5) * 13; const py = y + 1.6 + (rnd() - 0.5) * 5; curva(c, `M${px} ${py}q${(rnd() - 0.5) * 3} -4 ${(rnd() - 0.5) * 5} ${-5 - rnd() * 4}`, E[k % 4], 1.4); }
+    borda.forEach(([x, y], i) => { if (i % 2) return; const px = x + (rnd() - 0.5) * 6; const py = y + 2; for (const [dx, cor] of [[-3, E[2]], [3, E[0]], [0, E[3]]]) risco(c, [[px + dx * 0.4, py], [px + dx, py - 6 + Math.abs(dx) * 0.5]], cor, 1.9); });
   }
   function lago(c, cx, cy, rx, ry, rnd) {
     const margem = Array.from({ length: 22 }, (_, i) => { const a = (i / 22) * 6.283; const k = 0.9 + rnd() * 0.18; return [cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k]; });
     const traco = (k, dy = 0) => { c.beginPath(); margem.forEach(([x, y], i) => { const [nx, ny] = margem[(i + 1) % 22]; const f = (px, py) => [cx + (px - cx) * k, cy + (py - cy) * k + dy]; const m = f((x + nx) / 2, (y + ny) / 2); if (!i) c.moveTo(...m); else c.quadraticCurveTo(...f(x, y), ...m); }); const [a, b] = margem; c.quadraticCurveTo(cx + (a[0] - cx) * k, cy + (a[1] - cy) * k + dy, cx + ((a[0] + b[0]) / 2 - cx) * k, cy + ((a[1] + b[1]) / 2 - cy) * k + dy); c.closePath(); };
-    traco(1.13); c.fillStyle = '#a88a55'; c.fill(); traco(1.07); c.fillStyle = '#d6bb82'; c.fill();
-    traco(1); c.fillStyle = '#1c5f8f'; c.fill();
+    traco(1.13); c.fillStyle = '#b0705a'; c.fill(); traco(1.07); c.fillStyle = '#ffcf94'; c.fill();
+    traco(1); c.fillStyle = '#1d4fa8'; c.fill();
     c.save(); traco(1); c.clip();
-    traco(0.98, 5); c.fillStyle = degrade(c, 0, cy - ry, 0, cy + ry, '#2f86bb', '#3fa3d6', '#6cc6ea'); c.fill();
-    for (let i = 0; i < 70; i++) { const x = cx + (rnd() - 0.5) * rx * 2; const y = cy + (rnd() - 0.5) * ry * 2; curva(c, `M${x} ${y}q${5 + rnd() * 6} -3 ${12 + rnd() * 14} 0`, i % 3 ? 'rgba(190,235,252,.5)' : 'rgba(20,80,130,.35)', 1.3); }
+    traco(0.98, 5); c.fillStyle = degrade(c, 0, cy - ry, 0, cy + ry, '#1f86e0', '#2fa4f2', '#5cc8ff'); c.fill();
+    for (let i = 0; i < 70; i++) { const x = cx + (rnd() - 0.5) * rx * 2; const y = cy + (rnd() - 0.5) * ry * 2; curva(c, `M${x} ${y}q${5 + rnd() * 6} -3 ${12 + rnd() * 14} 0`, i % 3 ? '#a4e6ff' : '#1a70cc', 1.8); }
     for (let i = 0; i < 12; i++) {
       const a = rnd() * 6.28; const d = 0.35 + rnd() * 0.5; const x = cx + Math.cos(a) * rx * d; const y = cy + Math.sin(a) * ry * d; const r = 7 + rnd() * 5;
       bola(c, x + 1, y + 2, r, 'rgba(10,50,80,.35)', r * 0.5);
-      c.beginPath(); c.ellipse(x, y, r, r * 0.52, 0, 0.5, 5.9); c.lineTo(x, y); c.fillStyle = i % 2 ? '#4fa336' : '#79bf43'; c.fill(); c.strokeStyle = '#2f6d26'; c.lineWidth = 1; c.stroke();
+      c.beginPath(); c.ellipse(x, y, r, r * 0.52, 0, 0.5, 5.9); c.lineTo(x, y); c.fillStyle = i % 2 ? '#1f9a55' : '#74d04a'; c.fill(); c.strokeStyle = '#2f6d26'; c.lineWidth = 1; c.stroke();
       if (i % 3 === 0) for (let k = 0; k < 7; k++) folha(c, x, y - 1, 6, 2, -1.3 + k * 0.43, k % 2 ? '#ff9ac0' : '#ffd3e4', false);
     }
     c.restore();
@@ -658,5 +791,5 @@
     return tela;
   }
 
-  root.Pintura = { TINTA, MEIA, ESTACAO, ALTAS, sorteio, clara, escura, mistura, poli, bola, risco, curva, degrade, novaTela, contornar, pixelar, por, peca, losango, terra, plantacao, arvore, moita, flores, pedra, toco, casa, celeiro, galinheiro, barraca, poco, espantalho, feno, cerca, caixote, placa, vaca, galinha, cachorro, pato, grama, terreiro, lago, paisagem };
+  root.Pintura = { TINTA, MEIA, ESTACAO, ALTAS, sorteio, clara, escura, mistura, poli, bola, risco, curva, degrade, novaTela, contornar, pixelar, por, peca, losango, terra, plantacao, arvore, moita, flores, pedra, toco, casa, celeiro, galinheiro, barraca, poco, espantalho, feno, cerca, caixote, placa, silo, moinho, estufa, trator, casinha, barris, lenha, girassois, jardim, varal, banco, cogumelos, engradado, ovelha, porco, gato, vaca, galinha, cachorro, pato, grama, terreiro, lago, paisagem };
 })(globalThis);
