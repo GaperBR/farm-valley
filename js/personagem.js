@@ -26,7 +26,7 @@
   const ROUPAS = { macacao: 'Macacão', xadrez: 'Xadrez', camiseta: 'Camiseta', listrada: 'Listrada', regata: 'Regata', moletom: 'Moletom', jaqueta: 'Jaqueta', colete: 'Colete', poncho: 'Poncho', vestido: 'Vestido', jardineira: 'Jardineira' };
   const BAIXOS = { calca: 'Calça', bermuda: 'Bermuda', saia: 'Saia' };
   const CALCADOS = { bota: 'Bota', galocha: 'Galocha', tenis: 'Tênis' };
-  const EXTRAS = { nenhum: 'Nada', cachecol: 'Cachecol', lenco: 'Lenço', colar: 'Colar', suspensorio: 'Suspensório', mochila: 'Mochila' };
+  const EXTRAS = { nenhum: 'Nada', cachecol: 'Cachecol', lenco: 'Lenço', colar: 'Colar', suspensorio: 'Alças', mochila: 'Mochila' };
   const CORPOS = { fino: 'Fino', medio: 'Médio', largo: 'Largo' };
 
   const PADRAO = {
