@@ -104,6 +104,7 @@ button.premio { min-height: 40px; padding: 0 6px 3px; border: calc(var(--p) * 2)
 .abas button { position: relative; display: grid; justify-items: center; align-content: center; gap: 0; height: 66px; border-width: calc(var(--p) * 2); border-image: url(../img/botaoclaro.png) 12 fill / calc(var(--p) * 4) stretch; font-size: 19px; line-height: 1; padding-bottom: 3px; }
 .abas .icone { width: 36px; height: 36px; }
 .abas i { position: absolute; top: 0; right: 0; min-width: 22px; padding: 2px 3px 3px; background: var(--urucum); box-shadow: 0 0 0 2px var(--contorno); color: #fff; font-size: 16px; line-height: 1; text-align: center; }
+@media (max-width: 400px) { .abas button { font-size: 16px; } }
 
 /* ---- janelas ---- */
 .veu { position: fixed; inset: 0; z-index: 4; background: rgb(40 18 8 / .55); }
