@@ -1,0 +1,105 @@
+/* A fazenda vista de cima, as pessoas, a historinha e a criação do fazendeiro. */
+
+/* ---- fazenda em canvas ---- */
+.fazenda { padding: 0; background: #86b93a; }
+.campo { position: absolute; inset: 0; display: block; max-width: none; width: 100%; height: 100%; overflow: hidden; }
+.mundo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; }
+.mundo:active { cursor: grabbing; }
+.letreiros { position: absolute; inset: 0; pointer-events: none; }
+.letreiros .voo { top: auto; }
+/* a chuva, a neve e a luz já são pintadas na cena */
+.fazenda .clima { display: none; }
+
+/* ---- pixel art na historinha e na criação ---- */
+.pessoa { overflow: visible; }
+.px, .mundo { image-rendering: pixelated; }
+.letras { image-rendering: auto; pointer-events: none; }
+.respira { animation: respirar 1.5s steps(2, jump-none) infinite alternate; }
+@keyframes respirar { to { transform: translateY(1.7px); } }
+.alterna .pose { animation: pose .5s step-end infinite; }
+.alterna .dois { animation-delay: -.25s; }
+@keyframes pose { 50% { visibility: hidden; } }
+
+/* ---- historinha ---- */
+.abertura[open] { border: 0; width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border-radius: 0; overflow: hidden; background: #0c2c19; display: grid; }
+.quadro { position: absolute; inset: 0; animation: surgir .7s ease-out; }
+.quadro svg { overflow: visible; }
+.quadro > svg { width: 100%; height: 100%; display: block;  }
+@keyframes surgir { from { opacity: 0; } }
+.narracao {
+  position: absolute; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); translate: -50% 0; width: min(760px, calc(100vw - 12px));
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 14px; padding: 8px 10px;
+}
+.narracao p { font-size: 22px; line-height: 1.15; text-wrap: pretty; min-height: 2.4em; display: grid; align-content: center; }
+.narracao small { display: block; font-size: 20px; color: var(--urucum); }
+.pular { position: absolute; top: calc(10px + env(safe-area-inset-top)); right: calc(10px + env(safe-area-inset-right)); }
+.titulo { position: absolute; inset: 0; display: grid; justify-items: center; align-content: space-between; padding: max(9vh, 30px) 20px max(8vh, 28px); }
+.titulo strong { font: 400 clamp(5rem, 22vw, 9.5rem)/.74 var(--placar); text-align: center; color: #ffd42e; -webkit-text-stroke: .14em #4a1f12; paint-order: stroke fill; text-shadow: 0 .07em 0 #351506; }
+.titulo .botao { min-width: 220px; min-height: 62px; font-size: 32px; }
+
+.nuvens { animation: nuvens 40s linear infinite alternate; }
+@keyframes nuvens { to { transform: translateX(-160px); } }
+.fase { opacity: 0; animation: fase 8s ease-in-out infinite; }
+.fase:nth-of-type(2) { animation-delay: 2.66s; }
+.fase:nth-of-type(3) { animation-delay: 5.33s; }
+@keyframes fase { 0% { opacity: 0; } 5%, 32% { opacity: 1; } 40%, 100% { opacity: 0; } }
+.chuvisco { animation: chuvisco .5s linear infinite; }
+@keyframes chuvisco { to { transform: translate(-20px, 100px); } }
+.vai { animation: vai 9s linear both; }
+@keyframes vai { from { transform: translateX(-190px); } to { transform: translateX(210px); } }
+.embora { animation: embora 9s ease-in both; }
+@keyframes embora { to { transform: translate(150px, -58px) scale(.55); } }
+.sacode { animation: sacode .3s step-end infinite alternate; }
+@keyframes sacode { to { transform: translateY(-2.5px); } }
+.brilho { animation: brilho 2.4s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+@keyframes brilho { to { opacity: .45; transform: scale(1.12); } }
+
+/* ---- criação do fazendeiro ---- */
+.criador { position: absolute; inset: 0; display: grid; grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr); background: var(--papel); animation: surgir .5s; }
+.palco { position: relative; display: grid; justify-items: center; align-items: end; height: clamp(170px, 34dvh, 330px); overflow: hidden; background: #86b93a; border-bottom: 4px solid var(--contorno); }
+.palco > svg:first-child { position: absolute; inset: 0; width: 100%; height: 100%; }
+.modelo-vivo { position: absolute; inset: 0; }
+/* a tela do desenho tem 144 de altura, com 12 de folga embaixo dos pés */
+.modelo-vivo canvas { position: absolute; left: 50%; bottom: 0; height: 120%; translate: -50% 0; }
+.palco .girar { position: absolute; bottom: 14px; }
+.girar.esq { left: calc(50% - 140px); }
+.girar.dir { right: calc(50% - 140px); }
+.girar.esq .icone { transform: scaleX(-1); }
+.criador .sorte { width: auto; margin: 0; position: absolute; top: calc(10px + env(safe-area-inset-top)); left: 10px; }
+.opcoes-criador { overflow-y: auto; overscroll-behavior: contain; scrollbar-color: #a9531f transparent; padding: 10px 14px 20px; display: grid; gap: 12px; align-content: start; }
+.opcoes-criador h2:focus { outline: none; box-shadow: none; }
+.opcoes-criador h2 { font-size: 28px; line-height: 1; margin: 0; }
+.nomes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.nomes label { display: grid; align-content: start; gap: 3px; }
+.nomes input { font: inherit; font-size: 22px; color: inherit; min-height: 46px; width: 100%; padding: 0 8px; border: 3px solid var(--contorno); border-radius: 0; background: #fff6dc; box-shadow: inset 0 3px 0 #e2b878; user-select: text; -webkit-user-select: text; }
+.nomes input:focus-visible { outline: 3px solid var(--mata); outline-offset: 1px; box-shadow: none; }
+.nomes .erro { border-color: var(--urucum); }
+.nomes span { color: #a81c14; font-size: 18px; line-height: 1.05; }
+.grupo { border: 0; padding: 0; margin: 0; }
+.grupo legend { padding: 0; margin-bottom: 4px; font-size: 21px; line-height: 1.1; }
+.grupo div { display: flex; flex-wrap: wrap; gap: 5px; }
+.tinta { width: 44px; height: 44px; border: 3px solid var(--contorno); box-shadow: inset 0 3px 0 rgb(255 255 255 / .35), inset 0 -4px 0 rgb(40 10 20 / .25); }
+.grupo .tinta[aria-pressed=true] { box-shadow: inset 0 0 0 3px #fff6dc, 0 0 0 3px #ffd84a, 0 0 0 5px var(--contorno); }
+.modelo { width: 76px; padding: 1px 0 3px; display: grid; justify-items: center; align-content: start; gap: 1px; font-size: 16px; line-height: .95; }
+.modelo i { display: block; width: 62px; height: 62px; }
+.modelo i { overflow: hidden; position: relative; }
+.modelo canvas { display: block; width: 100%; height: 100%; }
+[role=tabpanel] { display: grid; gap: 12px; align-content: start; }
+.criador [hidden] { display: none; }
+.partes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; padding: 6px 8px 0; background: #b5622b; border-bottom: 3px solid var(--contorno); }
+.partes button { height: 40px; font-size: 20px; line-height: 1; color: var(--contorno); border: solid transparent; border-width: calc(var(--p) * 2) calc(var(--p) * 2) 0; border-image: url(../img/aba.png) 9 9 0 fill / calc(var(--p) * 3) calc(var(--p) * 3) 0 stretch; image-rendering: pixelated; }
+.partes [aria-selected=true] { border-image-source: url(../img/abaativa.png); }
+.pronto-criador { padding: 8px 14px calc(8px + env(safe-area-inset-bottom)); display: flex; gap: 8px; background: var(--papel); border-top: 3px solid var(--contorno); }
+.pronto-criador .botao { flex: 1; min-height: 52px; font-size: 25px; }
+.pronto-criador .claro { flex: 0 1 auto; }
+
+@media (min-width: 760px) {
+  .criador { grid-template: auto minmax(0, 1fr) auto / minmax(0, 5fr) minmax(0, 6fr); }
+  .palco { grid-row: 1 / 4; height: auto; border-bottom: 0; border-right: 4px solid var(--contorno); }
+  .modelo-vivo canvas { height: min(92%, 720px); bottom: 3%; }
+  .palco .girar { bottom: 14%; }
+  .opcoes-criador { padding: 20px 28px; }
+  .partes { padding: 10px 24px 0; }
+  .partes button { height: 50px; font-size: 24px; }
+  .pronto-criador { padding-inline: 28px; }
+}
