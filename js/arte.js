@@ -81,8 +81,32 @@
     chuva: `<path d="M24 58C4 56 8 30 27 33C31 10 65 10 69 30C92 28 95 57 75 58Z" fill="#5b8fb8"/><g stroke="#2f7fd0" stroke-width="7" stroke-linecap="round"><path d="M30 70L25 84M51 70L46 90M72 70L67 84"/></g>`,
     seca: `${dot(50, 34, 24, '#f2701d')}<path d="M4 64H96V94H4Z" fill="#c98a4e"/><path d="M24 64L32 76L22 94M32 76L52 82L60 64M52 82L56 94M78 64L72 78L84 94" fill="none" stroke="#6d3d1c" stroke-width="4.5" stroke-linejoin="round"/>`,
     geada: `<g stroke="#2d8fc4" stroke-width="7" stroke-linecap="round" fill="none">${[0, 60, 120].map((a) => `<path transform="rotate(${a} 50 50)" d="M50 8V92M38 17L50 28L62 17M38 83L50 72L62 83"/>`).join('')}</g>`,
+    enchente: `<path d="M4 44C16 34 28 34 40 44S64 54 76 44S92 38 96 42V92H4Z" fill="#2f7fd0"/><path d="M4 64C16 54 28 54 40 64S64 74 76 64S92 58 96 62V92H4Z" fill="#1c5fa6"/><path d="M50 6C62 22 64 28 50 34C36 28 38 22 50 6Z" fill="#5fb0ee"/>`,
+    vento: `<g fill="none" stroke="#6d8f9e" stroke-width="8" stroke-linecap="round"><path d="M6 36H58C76 36 76 12 60 14C52 15 50 22 53 27"/><path d="M14 54H80C96 54 96 78 80 76C72 75 71 68 74 64"/><path d="M6 72H48C62 72 62 92 49 90"/></g>`,
+    lona: `<path d="M8 30L50 14L92 30L84 82L50 92L16 82Z" fill="#2c8fce"/><path d="M50 14L92 30L84 82L50 92Z" fill="#1c6a9e"/>${[[8, 30], [92, 30], [16, 82], [84, 82]].map(([x, y]) => dot(x, y, 5, '#ffd42e')).join('')}`,
+    estaca: `<path d="M44 8H56V84L50 96L44 84Z" fill="#c9975a"/><path d="M50 8H56V84L50 96Z" fill="#97683a"/><path d="M34 40C44 48 56 48 66 40M34 52C44 60 56 60 66 52" fill="none" stroke="#fff2cf" stroke-width="7" stroke-linecap="round"/>`,
+    estrela: '<path d="M50 6L63 36L95 39L71 61L78 93L50 76L22 93L29 61L5 39L37 36Z" fill="#ffc21f" stroke="#c98a12" stroke-width="5" stroke-linejoin="round"/>',
+    estrelavazia: '<path d="M50 6L63 36L95 39L71 61L78 93L50 76L22 93L29 61L5 39L37 36Z" fill="#e2ddd0" stroke="#b9b1a0" stroke-width="5" stroke-linejoin="round"/>',
     moeda: `${dot(50, 52, 42, '#c98a12')}${dot(50, 47, 42, '#ffcf33')}<circle cx="50" cy="47" r="31" fill="none" stroke="#e0a21b" stroke-width="6"/>${at(50, 68, 1.2, leaf(-30, 34, 10, '#c98a12') + leaf(30, 34, 10, '#c98a12'))}`,
   };
+
+  // Pele, chapéu, fita e cabelo de cada ajudante. Sem chapéu, usa lenço.
+  const FACES = {
+    cida: ['#8a5433', null, '#d7372c', '#2a1a12'], tiao: ['#5f3822', '#f6cf6c', '#17649b', '#1b120d'],
+    jurema: ['#a8683f', '#e09a4a', '#2f7436', '#1b120d'], bento: ['#e5ac82', '#7a4a2a', '#ffc928', '#8c5a31'],
+    zeca: ['#c98a5c', '#f6cf6c', '#d7372c', '#3a2317'], nair: ['#d9a077', null, '#e5457f', '#cfc6b8'],
+    raimundo: ['#6d412b', '#b4783f', '#f4efe6', '#e8e2d6'], iara: ['#b5764a', '#8fc05a', '#7b3fa0', '#1b120d'],
+  };
+  function face(id) {
+    const [skin, hat, band, hair] = FACES[id];
+    const long = ['cida', 'jurema', 'nair', 'iara'].includes(id);
+    const top = hat
+      ? `<ellipse cx="50" cy="42" rx="44" ry="11" fill="${hat}"/><path d="M27 40C27 8 73 8 73 40C60 46 40 46 27 40Z" fill="${hat}"/><path d="M27 34C40 41 60 41 73 34V40C60 47 40 47 27 40Z" fill="${band}"/>`
+      : `<path d="M22 50C18 14 82 14 78 50C66 34 34 34 22 50Z" fill="${band}"/>${dot(38, 28, 3, '#fff')}${dot(52, 22, 3, '#fff')}${dot(64, 30, 3, '#fff')}`;
+    return `${long ? `<path d="M24 46H76L80 84C70 92 30 92 20 84Z" fill="${hair}"/>` : ''}<path d="M20 100C22 84 78 84 80 100Z" fill="${band}"/>
+      <ellipse cx="50" cy="60" rx="25" ry="27" fill="${skin}"/>${long ? '' : `<path d="M34 72C42 66 58 66 66 72C62 76 38 76 34 72Z" fill="${hair}"/>`}
+      ${dot(41, 58, 3.2, '#2a1a12')}${dot(59, 58, 3.2, '#2a1a12')}<path d="M42 ${long ? 71 : 78}Q50 ${long ? 78 : 83} 58 ${long ? 71 : 78}" fill="none" stroke="#2a1a12" stroke-width="3" stroke-linecap="round"/>${top}`;
+  }
 
   const SPROUT = [[27, 48], [73, 48], [27, 84], [73, 84]]
     .map(([x, y]) => at(x, y, 0.62, leaf(-42, 26, 9, '#8ed35a') + leaf(42, 26, 9, '#6dbb45'))).join('');
@@ -92,6 +116,7 @@
   root.Arte = {
     icon: (id) => svg(ICON[id], 'icone'),
     plant: (id) => svg(FIELD[id], 'planta'),
+    face: (id) => svg(face(id), 'icone'),
     sprout: () => svg(SPROUT, 'planta'),
   };
 })(globalThis);

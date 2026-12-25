@@ -15,7 +15,8 @@ Para colocar no ar com o GitHub Pages: **Settings → Pages → Deploy from a br
 - **Estações:** cada uma dura 7 dias reais, muda a chance de cada tempo e favorece algumas plantas.
 - **Sementes que aprendem:** colher plantas que viveram um tempo ensina a espécie, até nascer uma semente adaptada a ele. Duas sementes adaptadas podem ser cruzadas. São 60 para colecionar.
 - **Feira:** cada preço sobe e desce no seu ritmo, e cai quando você vende muito da mesma planta. Variar a plantação rende mais.
-- **Ajudantes:** cada um cuida de um canteiro a cada 8 segundos, por até 12 horas com o jogo fechado.
+- **Virada de estação:** no fim de cada estação vem uma enchente, seca, geada ou ventania. O jogador tem 24 horas para jogar um minuto de ação, ou a equipe resolve. Cada estrela melhora a terra de um canteiro, e ninguém perde planta. Dá para treinar a qualquer hora, tocando no clima.
+- **Equipe:** até 8 ajudantes, cada um com um tempo de que gosta, um que detesta e uma tarefa preferida (lavoura, rega ou feira). Trabalham por até 12 horas com o jogo fechado.
 - **Celeiro e caminhão:** com o celeiro cheio a colheita para. O caminhão vende o que sobra, por uma parte do preço.
 - **Jogo salvo:** fica no navegador deste aparelho. Ainda não passa de um aparelho para outro.
 
@@ -24,6 +25,8 @@ Para colocar no ar com o GitHub Pages: **Settings → Pages → Deploy from a br
 | Arquivo | O que tem |
 | --- | --- |
 | `js/regras.js` | Plantas, preços, melhorias, objetivos e a passagem do tempo. Não depende da tela. |
+| `js/virada.js` | Regras do minuto de ação. Não depende da tela. |
+| `js/telavirada.js` | Tela do minuto de ação. |
 | `js/arte.js` | Desenhos em SVG. |
 | `js/tela.js` | Interface, toques, som e jogo salvo. |
 | `tests/` | Testes das regras. |

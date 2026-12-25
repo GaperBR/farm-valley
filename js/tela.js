@@ -4,6 +4,7 @@
 
   const R = globalThis.Regras;
   const A = globalThis.Arte;
+  const { TelaVirada } = globalThis;
   const KEY = 'farm-valley:save';
   const PREFS = 'farm-valley:som';
   const OWNER = 'farm-valley:aba';
@@ -134,12 +135,68 @@
     const liked = R.CROPS.filter((c) => c.season === season.id).map((c) => c.name.toLowerCase());
     const clock = (n) => new Date(R.spellStart(state, spell + n)).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     $('previsao-titulo').textContent = `${season.name}, ${days === 1 ? 'último dia' : `faltam ${days} dias`}`;
+    const turn = R.TURNS[season.id];
     $('previsao-texto').innerHTML = `<p>${joinNames(liked).replace(/^./, (c) => c.toUpperCase())} ${liked.length > 1 ? 'gostam' : 'gosta'} desta estação e ${liked.length > 1 ? 'crescem' : 'cresce'} 25% mais rápido.</p>
       <p><b>Agora, ${weather.name.toLowerCase()}:</b> ${WEATHER_TEXT[weather.id]}</p>
       <ul class="previsao">${[1, 2, 3, 4, 5].map((n) => { const w = R.weatherOf(state, spell + n); return `<li><span>${clock(n)}</span>${A.icon(w.id)}<b>${w.name}</b></li>`; }).join('')}</ul>
-      <p>Chance de cada tempo na estação: ${joinNames(R.WEATHERS.map((w, i) => [w, season.odds[i]]).filter(([, odd]) => odd).map(([w, odd]) => `${w.name.toLowerCase()} ${odd}%`))}.</p>`;
+      <p>Chance de cada tempo na estação: ${joinNames(R.WEATHERS.map((w, i) => [w, season.odds[i]]).filter(([, odd]) => odd).map(([w, odd]) => `${w.name.toLowerCase()} ${odd}%`))}.</p>
+      <p>No fim ${season.id === 'primavera' ? 'da' : 'do'} ${season.name.toLowerCase()} vem ${turn.id === 'vento' ? 'uma ventania' : `uma ${turn.name.toLowerCase()}`}. Você tem 24 horas para proteger a fazenda, ou a equipe cuida disso.</p>`;
     $('previsao').showModal();
   });
+
+  // ---- virada de estação ----
+  const lower = (text) => text.replace(/^./, (c) => c.toLowerCase());
+  const pick2 = (n, one, many) => (n === 1 ? one : many);
+  function turnText({ turn, changed, coins }) {
+    const land = R.TERRAINS[turn.terrain];
+    const won = `Você ganhou ${plural(coins, 'moeda', 'moedas')}.`;
+    if (!changed.length) return won;
+    return `${changed.length} ${pick2(changed.length, 'canteiro virou', 'canteiros viraram')} ${lower(land.name)}: ali ${land.text}. ${won}`;
+  }
+
+  function startTurn(kind, name, practice) {
+    const own = state.plots.filter((p) => p.crop || p.plan)
+      .map((p) => ({ crop: p.crop || p.plan, variety: p.crop ? p.variety : '' }));
+    const plants = (own.length ? own : [{ crop: 'alface', variety: '' }])
+      .map((p) => ({ crop: p.crop, name: R.varietyName(p.crop, p.variety), cls: varietyClass(p.variety).trim() }));
+    TelaVirada.open({
+      kind,
+      name,
+      plants,
+      practice,
+      sound: play,
+      intro: practice ? 'É só um treino: nada muda na fazenda.' : 'Cada estrela melhora a terra de um canteiro. Você não perde nada se for mal.',
+      onFinish(stars) {
+        if (practice) return 'Foi um treino. Na virada de verdade, cada estrela melhora um canteiro.';
+        tick();
+        const done = R.finishTurn(state, stars, now());
+        save();
+        draw();
+        return done ? turnText(done) : 'O prazo acabou, e a equipe já tinha cuidado desta virada.';
+      },
+    });
+  }
+
+  function drawAlert(t) {
+    const turn = R.pendingTurn(state, t);
+    $('alerta').hidden = !turn;
+    $('objetivo').hidden = !!turn;
+    if (turn) html($('alerta'), `${A.icon(turn.id)}<span><b>${turn.name}!</b> Proteger a fazenda</span>`);
+  }
+  $('alerta').addEventListener('click', () => {
+    const turn = R.pendingTurn(state, now());
+    if (turn && !stopped) startTurn(turn.id, turn.name, false);
+  });
+  for (const { id, name } of Object.values(R.TURNS)) {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.innerHTML = `${A.icon(id)}${name}`;
+    el.addEventListener('click', () => {
+      $('previsao').close();
+      startTurn(id, name, true);
+    });
+    $('treinos').append(el);
+  }
 
   let lastSpell = R.spellAt(state, state.time);
   function announceSky(t, quiet) {
@@ -251,7 +308,7 @@
     const left = plot.readyAt - t;
     const small = plot.crop && !ripe && t - plot.plantedAt < (plot.readyAt - plot.plantedAt) * 0.4;
     const wet = !ripe && (plot.watered || document.body.dataset.tempo === 'chuva');
-    setClass(el, `canteiro terra${wet ? ' molhado' : ''}${varietyClass(plot.variety)}${!plot.crop ? '' : ripe ? ' pronto' : small ? '' : ' crescendo'}${el.classList.contains('nasceu') ? ' nasceu' : ''}`);
+    setClass(el, `canteiro terra${wet ? ' molhado' : ''}${varietyClass(plot.variety)}${plot.terrain ? ` t-${plot.terrain}` : ''}${!plot.crop ? '' : ripe ? ' pronto' : small ? '' : ' crescendo'}${el.classList.contains('nasceu') ? ' nasceu' : ''}`);
     html(art, !plot.crop ? '' : small ? A.sprout() : A.plant(plot.crop));
     const changing = plot.crop && plot.plan !== plot.crop;
     plan.hidden = !changing;
@@ -260,8 +317,9 @@
     if (!time.hidden) setText(time, fmtTime(left));
     const name = plot.crop && R.varietyName(plot.crop, plot.variety);
     const label = !name ? 'Canteiro vazio' : ripe ? `${name}, pronto para colher` : `${name}, crescendo${plot.watered ? ', regado' : ''}`;
-    const full = `Canteiro ${i + 1}: ${label}`;
-    if (el.getAttribute('aria-label') !== full) el.setAttribute('aria-label', full);
+    const land = plot.terrain && R.TERRAINS[plot.terrain];
+    const full = `Canteiro ${i + 1}: ${label}${land ? `. ${land.name}: ${land.text}` : ''}`;
+    if (el.getAttribute('aria-label') !== full) { el.setAttribute('aria-label', full); el.title = land ? `${land.name}: ${land.text}` : ''; }
   }
 
   function float(i, cls, content) {
@@ -433,13 +491,12 @@
 
   // ---- melhorias ----
   const EFFECT = {
-    ajudante: (s) => (s.up.ajudante > 1 ? `${s.up.ajudante} ajudantes colhem e replantam, mesmo com o jogo fechado` : 'Colhe e replanta sozinho, mesmo com o jogo fechado'),
     caminhao: (s) => (s.up.caminhao ? `Celeiro cheio? Vende o que sobra por ${pctOf(R.truckRate(s))} do preço` : 'Vende o que não couber no celeiro, por 50% do preço'),
     celeiro: (s) => `Guarda ${R.capacity(s)} caixas. Próximo nível: ${R.capacity(s) + 15}`,
     adubo: (s) => (s.up.adubo ? `Plantas crescem ${pctOf(0.12 * s.up.adubo)} mais rápido` : 'Novas plantas crescem 12% mais rápido'),
     selecao: (s) => (s.up.selecao ? `Tudo vale ${pctOf(R.quality(s) - 1)} a mais` : 'Tudo o que você vende vale 15% a mais'),
   };
-  const upgrades = R.UPGRADES.map((u) => {
+  const upgrades = R.UPGRADES.filter((u) => u.id !== 'ajudante').map((u) => {
     const el = document.createElement('article');
     el.className = 'placa melhoria';
     el.innerHTML = `${A.icon(u.id)}<div><h3>${u.name}</h3><p></p><p><b></b></p></div><button type="button" class="botao"></button>`;
@@ -461,6 +518,43 @@
       html(button, max ? 'Máximo' : `${coin()}${fmt(cost)}`);
     }
   }
+
+  // ---- equipe ----
+  const TASK_NAME = { lavoura: 'Lavoura', rega: 'Rega', feira: 'Feira' };
+
+  function drawTeam(t) {
+    if (document.body.dataset.view !== 'equipe') return;
+    const { weather } = sky(t);
+    const tastes = (m) => `<p class="gostos"><span>Gosta ${A.icon(m.likes)}</span><span>Detesta ${A.icon(m.hates)}</span></p>`;
+    const crew = state.helpers.map((h) => {
+      const m = R.MEMBER[h.id];
+      const speed = R.helperSpeed(state, h, t);
+      const mood = weather.id === m.likes ? 'Rende mais com este tempo' : weather.id === m.hates ? 'Rende menos com este tempo' : 'No ritmo normal';
+      return `<article class="placa pacote pessoa" data-id="${m.id}">${A.face(m.id)}<div><h3>${m.name}</h3>${tastes(m)}<p>${mood}: <b>${speed.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}x</b></p></div>
+        <div class="tarefas" role="group" aria-label="Tarefa de ${m.name}">${R.TASKS.map((task) => `<button type="button" data-k="${m.id}:${task}" data-task="${task}" aria-pressed="${h.task === task}">${TASK_NAME[task]}${m.good === task ? A.icon('estrela') : ''}</button>`).join('')}</div></article>`;
+    }).join('');
+    const cost = R.upgradeCost(state, 'ajudante');
+    const others = R.candidates(state).map((m) => `<article class="placa melhoria" data-id="${m.id}">${A.face(m.id)}<div><h3>${m.name}</h3>${tastes(m)}<p>Melhor na ${m.good}</p></div>
+      <button type="button" class="botao" data-k="${m.id}:contratar" data-hire="1" ${state.coins < cost ? 'disabled' : ''} aria-label="Contratar ${m.name} por ${fmt(cost)} moedas">${coin()}${fmt(cost)}</button></article>`).join('');
+    const nobody = state.helpers.length && !state.helpers.some((h) => h.task === 'lavoura');
+    htmlKeepingFocus($('equipe'), `<div class="resumo"><h2>Sua equipe</h2><p>${nobody ? '<b>Ninguém está na lavoura, então só você colhe.</b> ' : ''}A lavoura colhe e replanta, a rega acelera o que demora mais e a feira vende o que rende mais. A estrela marca a tarefa em que a pessoa é melhor.</p></div>
+      ${crew}${others ? `<div class="resumo"><h2>Para contratar</h2></div>${others}` : ''}`);
+  }
+  $('equipe').addEventListener('click', (e) => {
+    const button = e.target.closest('button');
+    if (!button || stopped) return;
+    const { id } = button.closest('article').dataset;
+    if (button.dataset.hire) {
+      if (buy(() => R.hire(state, id, now()), R.upgradeCost(state, 'ajudante'))) toast(`${R.MEMBER[id].name} entrou na equipe`);
+      return;
+    }
+    tick();
+    if (R.assign(state, id, button.dataset.task)) {
+      play('plant');
+      save();
+      draw();
+    }
+  });
 
   // ---- topo, objetivo e abas ----
   function drawTop() {
@@ -512,6 +606,8 @@
     drawMarket(t);
     drawUpgrades();
     drawCollection();
+    drawTeam(t);
+    drawAlert(t);
   }
 
   // ---- tempo ----
@@ -523,8 +619,10 @@
     if (list.length) {
       parts.push('<p>Seus ajudantes colheram:</p>', `<ul class="colhidos">${list.map((c) => `<li>${A.icon(c.id)}${fmt(report.harvested[c.id])} <span class="sr">${c.name}</span></li>`).join('')}</ul>`);
       if (report.trucked) parts.push(`<p>O caminhão vendeu ${plural(report.trucked, 'caixa', 'caixas')} por <b>${plural(report.truckCoins, 'moeda', 'moedas')}</b>.</p>`);
+      if (report.stallCoins) parts.push(`<p>A feira rendeu <b>${plural(report.stallCoins, 'moeda', 'moedas')}</b>.</p>`);
       if (report.seedCost) parts.push(`<p>Sementes custaram ${plural(report.seedCost, 'moeda', 'moedas')}.</p>`);
     }
+    for (const done of report.turns) parts.push(`<p><b>${done.turn.name}:</b> a equipe protegeu a fazenda. ${turnText(done)}</p>`);
     if (report.born.length) parts.push(`<p>${report.born.length === 1 ? 'Nasceu uma semente nova' : `Nasceram ${report.born.length} sementes novas`}${report.born.length <= 3 ? `: <b>${joinNames(report.born.map((b) => R.varietyName(b.id, b.variety)))}</b>` : ''}. Escolha o que plantar em Sementes.</p>`);
     if (ripe) parts.push(`<p>${ripe === 1 ? 'Um canteiro está pronto' : `${ripe} canteiros estão prontos`} para colher.</p>`);
     if (R.stored(state) >= R.capacity(state)) parts.push('<p>O celeiro encheu. Venda na feira para abrir espaço.</p>');
@@ -543,11 +641,11 @@
     announceSky(t, report.ms >= AWAY_MS);
     if (report.ms >= AWAY_MS) {
       const ripe = state.plots.filter((p) => R.isRipe(p, t)).length;
-      if (state.plots.some((p) => p.crop) || report.jobs.length) showAway(report, ripe);
+      if (state.plots.some((p) => p.crop) || report.jobs.length || report.turns.length) showAway(report, ripe);
       save();
     } else if (!document.hidden) {
       births.push(...report.born);
-      for (const i of new Set(report.jobs)) float(i, 'chapeu', A.icon('ajudante'));
+      for (const { index, helper } of report.jobs) float(index, 'chapeu', A.face(helper));
     }
   }
 

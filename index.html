@@ -22,6 +22,7 @@
 <main class="fazenda" id="fazenda" aria-label="Fazenda">
   <div class="faixa">
     <button type="button" class="ceu" id="ceu"></button>
+    <button type="button" class="alerta" id="alerta" hidden></button>
     <div class="objetivo" id="objetivo"></div>
   </div>
   <div class="campo" id="campo"></div>
@@ -29,10 +30,11 @@
   <div class="sementes" id="sementes" role="group" aria-label="Escolha o que plantar"></div>
 </main>
 
-<section class="banca" id="banca" aria-label="Feira, sementes e melhorias">
+<section class="banca" id="banca" aria-label="Feira, sementes, equipe e melhorias">
   <div class="toldo" aria-hidden="true"></div>
   <div class="placas" id="feira"></div>
   <div class="placas" id="colecao"></div>
+  <div class="placas" id="equipe"></div>
   <div class="placas" id="melhorias"></div>
 </section>
 
@@ -40,6 +42,7 @@
   <button type="button" data-go="fazenda">Fazenda</button>
   <button type="button" data-go="feira">Feira</button>
   <button type="button" data-go="colecao">Sementes</button>
+  <button type="button" data-go="equipe">Equipe</button>
   <button type="button" data-go="melhorias">Melhorias</button>
 </nav>
 
@@ -54,7 +57,38 @@
 <dialog id="previsao" aria-labelledby="previsao-titulo">
   <h2 id="previsao-titulo"></h2>
   <div id="previsao-texto"></div>
+  <h3>Treinar a virada</h3>
+  <div class="treinos" id="treinos"></div>
   <form method="dialog"><button class="botao">Voltar para a fazenda</button></form>
+</dialog>
+
+<dialog id="virada" class="virada" aria-labelledby="virada-titulo">
+  <div class="cartao inicio">
+    <div class="virada-icone" id="virada-icone"></div>
+    <h2 id="virada-titulo"></h2>
+    <p id="virada-como"></p>
+    <p id="virada-premio"></p>
+    <button type="button" class="botao" id="virada-comecar">Começar</button>
+    <button type="button" class="botao claro" id="virada-sair">Agora não</button>
+  </div>
+  <div class="arena">
+    <div class="virada-topo">
+      <b id="virada-nome"></b>
+      <span class="recurso" id="virada-recurso"><span id="virada-ferramenta"></span><b id="virada-numero"></b></span>
+      <span>Salvas <b id="virada-salvas"></b></span>
+      <button type="button" class="botao claro" id="virada-desistir">Sair</button>
+    </div>
+    <div class="virada-barra"><i id="virada-tempo"></i></div>
+    <div class="virada-campo" id="virada-campo"></div>
+    <button type="button" class="botao poco" id="virada-poco">Encher o balde</button>
+  </div>
+  <div class="cartao fim">
+    <div class="estrelas" id="virada-estrelas" role="img"></div>
+    <h2 id="virada-placar"></h2>
+    <p id="virada-resultado"></p>
+    <button type="button" class="botao" id="virada-fechar">Voltar para a fazenda</button>
+    <button type="button" class="botao claro" id="virada-denovo">Treinar de novo</button>
+  </div>
 </dialog>
 
 <dialog id="nasceu" aria-labelledby="nasceu-titulo">
@@ -84,6 +118,8 @@
 
 <script src="js/regras.js"></script>
 <script src="js/arte.js"></script>
+<script src="js/virada.js"></script>
+<script src="js/telavirada.js"></script>
 <script src="js/tela.js"></script>
 </body>
 </html>

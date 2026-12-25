@@ -29,6 +29,38 @@
     { id: 'geada', name: 'Geada', rate: 0.6, learned: 1.2, worth: 0.35, seedName: 'de gelo' },
   ];
   const WEATHER = Object.fromEntries(WEATHERS.map((w) => [w.id, w]));
+  // Cada estação termina com uma virada, que deixa um tipo de terra na fazenda.
+  const TURNS = {
+    primavera: { id: 'enchente', name: 'Enchente', terrain: 'lago' },
+    verao: { id: 'seca', name: 'Grande seca', terrain: 'forte' },
+    outono: { id: 'geada', name: 'Geada forte', terrain: 'escura' },
+    inverno: { id: 'vento', name: 'Ventania', terrain: 'nova' },
+  };
+  const TERRAINS = {
+    lago: { name: 'Várzea', text: 'cresce 25% mais rápido' },
+    forte: { name: 'Terra forte', text: 'a colheita vale 20% a mais' },
+    escura: { name: 'Terra escura', text: 'a planta aprende em dobro' },
+    nova: { name: 'Terra solta', text: 'todo plantio já nasce regado' },
+  };
+  const TURN_WINDOW = 24 * HOUR; // tempo para jogar a virada antes de os ajudantes resolverem
+
+  // likes e hates: tempo em que rende mais ou menos. good: tarefa preferida.
+  const TASKS = ['lavoura', 'rega', 'feira'];
+  const TEAM = [
+    { id: 'cida', name: 'Cida', likes: 'sol', hates: 'geada', good: 'feira' },
+    { id: 'tiao', name: 'Tião', likes: 'chuva', hates: 'seca', good: 'lavoura' },
+    { id: 'jurema', name: 'Jurema', likes: 'seca', hates: 'chuva', good: 'rega' },
+    { id: 'bento', name: 'Bento', likes: 'geada', hates: 'sol', good: 'lavoura' },
+    { id: 'zeca', name: 'Zeca', likes: 'sol', hates: 'chuva', good: 'rega' },
+    { id: 'nair', name: 'Nair', likes: 'chuva', hates: 'geada', good: 'feira' },
+    { id: 'raimundo', name: 'Raimundo', likes: 'seca', hates: 'geada', good: 'lavoura' },
+    { id: 'iara', name: 'Iara', likes: 'geada', hates: 'seca', good: 'feira' },
+  ];
+  const MEMBER = Object.fromEntries(TEAM.map((m) => [m.id, m]));
+  const MOOD = 0.4; // quanto o tempo favorito ajuda e o detestado atrapalha
+  const SKILL = 0.3; // ganho na tarefa preferida
+  const STALL_CRATES = 5; // caixas vendidas por vez por quem está na feira
+
   const CROSS_NAMES = {
     'sol+chuva': 'do arco-íris', 'sol+seca': 'do cerrado', 'sol+geada': 'da aurora',
     'chuva+seca': 'da caatinga', 'chuva+geada': 'da serra', 'seca+geada': 'do pampa',
@@ -99,7 +131,7 @@
     { text: 'Complete a coleção de sementes', target: 60, reward: 10000000, value: (s) => discovered(s) },
   ];
 
-  const emptyPlot = () => ({ crop: null, variety: '', plantedAt: 0, readyAt: 0, watered: false, plan: null });
+  const emptyPlot = () => ({ crop: null, variety: '', plantedAt: 0, readyAt: 0, watered: false, plan: null, terrain: '' });
 
   const newSeeds = () => ({ learn: Object.fromEntries(WEATHERS.map((w) => [w.id, 0])), have: [], born: {}, use: '' });
 
@@ -118,7 +150,8 @@
       seeds: Object.fromEntries(CROPS.map((c) => [c.id, newSeeds()])),
       demand: Object.fromEntries(CROPS.map((c) => [c.id, { v: 1, at: now }])),
       up: Object.fromEntries(UPGRADES.map((u) => [u.id, 0])),
-      helpers: [],
+      helpers: [], // { id, task, freeAt }
+      turned: 0, // viradas de estação já resolvidas
       goal: 0,
       stats: { harvested: zeroCounts(), sold: 0, earned: 0, watered: 0 },
     };
@@ -141,17 +174,18 @@
 
   const traits = (variety) => (variety ? variety.split('+') : []);
 
-  function growthRate(s, id, variety, spell) {
+  // p precisa de crop, variety e terrain.
+  function growthRate(s, p, spell) {
     const w = weatherOf(s, spell);
-    const base = traits(variety).includes(w.id) ? w.learned : w.rate;
-    return base * (seasonOf(spell).id === CROP[id].season ? SEASON_BOOST : 1);
+    const base = traits(p.variety).includes(w.id) ? w.learned : w.rate;
+    return base * (seasonOf(spell).id === CROP[p.crop].season ? SEASON_BOOST : 1) * (p.terrain === 'lago' ? 1.25 : 1);
   }
 
   // O clima futuro já está sorteado, então dá para saber a hora exata da colheita.
-  function finishAt(s, id, variety, from, work) {
+  function finishAt(s, p, from, work) {
     let t = from;
     for (let spell = spellAt(s, from); ; spell++) {
-      const rate = growthRate(s, id, variety, spell);
+      const rate = growthRate(s, p, spell);
       const end = spellStart(s, spell + 1);
       if (work <= (end - t) * rate) return t + work / rate;
       work -= (end - t) * rate;
@@ -159,11 +193,11 @@
     }
   }
 
-  function workBetween(s, id, variety, from, to) {
+  function workBetween(s, p, from, to) {
     let work = 0;
     for (let spell = spellAt(s, from), t = from; t < to; spell++) {
       const end = Math.min(to, spellStart(s, spell + 1));
-      work += (end - t) * growthRate(s, id, variety, spell);
+      work += (end - t) * growthRate(s, p, spell);
       t = end;
     }
     return work;
@@ -205,7 +239,7 @@
     const born = [];
     for (const { id } of WEATHERS) {
       if (book.have.includes(id) || !(lived[id] >= (plot.readyAt - plot.plantedAt) * LIVED_SHARE)) continue;
-      book.learn[id] += 1;
+      book.learn[id] = Math.min(CROP[plot.crop].learn, book.learn[id] + (plot.terrain === 'escura' ? 2 : 1));
       if (book.learn[id] >= CROP[plot.crop].learn) {
         record(s, plot.crop, id, 'clima', now);
         born.push({ id: plot.crop, variety: id });
@@ -233,10 +267,10 @@
   const stored = (s) => total(s.barn);
   // Trabalho de crescimento, em ms sob sol e fora da estação preferida.
   const growMs = (s, id) => CROP[id].grow / (1 + 0.12 * s.up.adubo);
-  const timeToGrow = (s, id, now) => finishAt(s, id, s.seeds[id].use, now, growMs(s, id)) - now;
+  const timeToGrow = (s, id, now) => finishAt(s, { crop: id, variety: s.seeds[id].use }, now, growMs(s, id)) - now;
   const quality = (s) => 1 + 0.15 * s.up.selecao;
   const truckRate = (s) => (s.up.caminhao ? 0.4 + 0.1 * s.up.caminhao : 0);
-  const truckPrice = (s, id, variety = '') => Math.round(CROP[id].price * quality(s) * truckRate(s) * varietyWorth(variety));
+  const truckPrice = (s, id, worth = 1) => Math.round(CROP[id].price * quality(s) * truckRate(s) * worth);
   const upgradeCost = (s, id) => Math.round(UPGRADE[id].base * UPGRADE[id].factor ** s.up[id]);
   const plotCost = (s) => Math.round(30 * 1.7 ** (s.plots.length - START_PLOTS));
   const isRipe = (p, now) => !!p.crop && now >= p.readyAt;
@@ -289,8 +323,9 @@
     plot.plan = id;
     if (s.coins < CROP[id].seed) return false;
     s.coins -= CROP[id].seed;
-    const variety = s.seeds[id].use;
-    Object.assign(plot, { crop: id, variety, plantedAt: now, readyAt: finishAt(s, id, variety, now, growMs(s, id)), watered: false });
+    const soaked = plot.terrain === 'nova';
+    Object.assign(plot, { crop: id, variety: s.seeds[id].use, plantedAt: now, watered: soaked });
+    plot.readyAt = finishAt(s, plot, now, growMs(s, id) * (soaked ? 1 - WATER_CUT : 1));
     return true;
   }
 
@@ -298,13 +333,14 @@
 
   // Guarda no celeiro ou, se ele encheu, despacha no caminhão.
   function gather(s, plot, now) {
-    const { crop: id, variety } = plot;
+    const { crop: id, terrain } = plot;
+    const worth = varietyWorth(plot.variety) * (terrain === 'forte' ? 1.2 : 1);
     let coins = 0;
     if (canStore(s)) {
       s.barn[id] += 1;
-      s.worth[id] += varietyWorth(variety);
+      s.worth[id] += worth;
     } else if (s.up.caminhao) {
-      coins = truckPrice(s, id, variety);
+      coins = truckPrice(s, id, worth);
       s.stats.sold += 1;
       earn(s, coins);
     } else {
@@ -312,7 +348,7 @@
     }
     s.stats.harvested[id] += 1;
     const born = learnFrom(s, plot, now);
-    Object.assign(plot, emptyPlot(), { plan: id });
+    Object.assign(plot, emptyPlot(), { plan: id, terrain });
     return { id, coins, born };
   }
 
@@ -339,9 +375,9 @@
     const weather = weatherOf(s, spellAt(s, now)).id;
     if (weather === 'chuva') return { ok: false, why: 'rain' };
     const cut = weather === 'seca' ? DROUGHT_WATER_CUT : WATER_CUT;
-    const work = workBetween(s, plot.crop, plot.variety, now, plot.readyAt);
+    const work = workBetween(s, plot, now, plot.readyAt);
     plot.watered = true;
-    plot.readyAt = finishAt(s, plot.crop, plot.variety, now, work * (1 - cut));
+    plot.readyAt = finishAt(s, plot, now, work * (1 - cut));
     s.stats.watered += 1;
     return { ok: true, did: 'water' };
   }
@@ -386,8 +422,71 @@
   function buyUpgrade(s, id, now) {
     if (s.up[id] >= UPGRADE[id].max || !pay(s, upgradeCost(s, id))) return false;
     s.up[id] += 1;
-    if (id === 'ajudante') s.helpers.push(now);
+    // Sem escolher quem, chega o primeiro da lista.
+    if (id === 'ajudante') s.helpers.push(newHelper(candidates(s)[0].id, now));
     return true;
+  }
+
+  const newHelper = (id, freeAt) => ({ id, task: 'lavoura', freeAt });
+  const candidates = (s) => TEAM.filter((m) => !s.helpers.some((h) => h.id === m.id));
+
+  function hire(s, id, now) {
+    if (!candidates(s).some((m) => m.id === id) || !buyUpgrade(s, 'ajudante', now)) return false;
+    s.helpers.at(-1).id = id;
+    return true;
+  }
+
+  function assign(s, id, task) {
+    const helper = s.helpers.find((h) => h.id === id);
+    if (!helper || !TASKS.includes(task)) return false;
+    helper.task = task;
+    return true;
+  }
+
+  // 1 é o ritmo normal: uma tarefa a cada 8 segundos.
+  function helperSpeed(s, helper, now) {
+    const { likes, hates, good } = MEMBER[helper.id];
+    const w = weatherOf(s, spellAt(s, now)).id;
+    return (1 + (w === likes ? MOOD : w === hates ? -MOOD : 0)) * (helper.task === good ? 1 + SKILL : 1);
+  }
+
+  // ---- virada de estação ----
+  const seasonStart = (s, n) => s.epoch + n * SEASON;
+  const seasonCount = (s, now) => Math.max(0, Math.floor((now - s.epoch) / SEASON));
+  const turnOf = (s, n) => TURNS[SEASONS[n % SEASONS.length].id];
+
+  // A virada que está esperando o jogador, se houver.
+  function pendingTurn(s, now) {
+    if (seasonCount(s, now) <= s.turned) return null;
+    return { ...turnOf(s, s.turned), n: s.turned, until: seasonStart(s, s.turned + 1) + TURN_WINDOW };
+  }
+
+  // Uma estrela por participar, duas com equipe grande: jogar sempre pode render mais.
+  const teamStars = (s) => (s.helpers.length >= 4 ? 2 : 1);
+
+  // Cada estrela muda um canteiro comum. Se não sobrar nenhum, vira moeda.
+  // Ninguém perde planta nem canteiro por ir mal.
+  function finishTurn(s, stars, now) {
+    const turn = pendingTurn(s, now);
+    if (!turn) return null;
+    const plain = s.plots.map((_, i) => i).filter((i) => !s.plots[i].terrain);
+    const changed = [];
+    for (let k = 0; k < stars && plain.length; k++) {
+      const pick = (Math.imul(s.seed ^ (turn.n + 1), 0x9e3779b1) >>> (k * 5 + 3)) % plain.length;
+      changed.push(...plain.splice(pick, 1));
+    }
+    for (const i of changed) s.plots[i].terrain = turn.terrain;
+    const best = CROPS.filter((c) => s.crops[c.id]).at(-1);
+    const coins = best.price * 20 * (stars + (stars - changed.length) * 2);
+    s.coins += coins;
+    s.turned += 1;
+    return { turn, stars, changed, coins };
+  }
+
+  function resolveLateTurns(s, now, report) {
+    for (let turn = pendingTurn(s, now); turn && turn.until <= now; turn = pendingTurn(s, now)) {
+      report.turns.push(finishTurn(s, teamStars(s), now));
+    }
   }
 
   function goalStatus(s) {
@@ -406,56 +505,100 @@
   }
 
   // ---- passagem do tempo ----
-  // Próxima tarefa possível para um ajudante livre a partir de `free`.
-  function nextJob(s, free) {
+  // Colher e replantar. Atende primeiro quem espera há mais tempo, para nenhum
+  // canteiro ficar esquecido.
+  function fieldJob(s, free) {
     const room = canStore(s) || s.up.caminhao > 0;
     let best = null;
     s.plots.forEach((p, index) => {
-      let at;
-      let since;
-      if (p.crop) {
-        if (!room) return;
-        at = Math.max(free, p.readyAt);
-        since = p.readyAt;
-      } else {
-        if (!p.plan || s.coins < CROP[p.plan].seed) return;
-        at = free;
-        since = Infinity;
-      }
-      // Empate: atende primeiro quem espera há mais tempo, para nenhum canteiro ficar esquecido.
+      if (p.crop ? !room : !p.plan || s.coins < CROP[p.plan].seed) return;
+      const at = p.crop ? Math.max(free, p.readyAt) : free;
+      const since = p.crop ? p.readyAt : Infinity;
       if (!best || at < best.at || (at === best.at && since < best.since)) best = { index, at, since };
     });
     return best;
   }
 
+  // Regar a planta que ainda vai demorar mais. Na chuva, espera ela passar.
+  function waterJob(s, free) {
+    if (!s.plots.some((p) => p.crop && !p.watered && p.readyAt > free)) return null;
+    let at = free;
+    while (weatherOf(s, spellAt(s, at)).id === 'chuva') at = spellStart(s, spellAt(s, at) + 1);
+    let index = -1;
+    s.plots.forEach((p, i) => {
+      if (p.crop && !p.watered && p.readyAt > at && (index < 0 || p.readyAt > s.plots[index].readyAt)) index = i;
+    });
+    return index < 0 ? null : { index, at };
+  }
+
+  // Vender a planta que rende mais agora.
+  function stallJob(s, free) {
+    let best = null;
+    for (const { id } of CROPS) {
+      const value = Math.min(STALL_CRATES, s.barn[id]) * unitPrice(s, id, free);
+      if (value > 0 && (!best || value > best.value)) best = { id, value, at: free };
+    }
+    return best;
+  }
+
+  const JOBS = { lavoura: fieldJob, rega: waterJob, feira: stallJob };
+
+  function nextJob(s) {
+    let best = null;
+    for (const helper of s.helpers) {
+      const free = Math.max(helper.freeAt, s.time);
+      if (best && free >= best.at) continue;
+      const job = JOBS[helper.task](s, free);
+      if (job && (!best || job.at < best.at)) best = { ...job, helper };
+    }
+    return best;
+  }
+
+  function doJob(s, job, report) {
+    const { helper, at } = job;
+    helper.freeAt = at + HELPER_MS / helperSpeed(s, helper, at);
+    if (helper.task === 'feira') {
+      report.stallCoins += sell(s, job.id, STALL_CRATES, at);
+      return;
+    }
+    report.jobs.push({ index: job.index, helper: helper.id });
+    if (helper.task === 'rega') {
+      water(s, job.index, at);
+      return;
+    }
+    const plot = s.plots[job.index];
+    const next = plot.plan;
+    if (plot.crop) {
+      const got = gather(s, plot, at);
+      report.harvested[got.id] += 1;
+      report.born.push(...got.born);
+      if (got.coins) {
+        report.trucked += 1;
+        report.truckCoins += got.coins;
+      }
+    }
+    if (sow(s, plot, next, at)) report.seedCost += CROP[next].seed;
+  }
+
   // Leva a fazenda até `now`. Os ajudantes trabalham evento por evento, então
   // o resultado é o mesmo com o jogo aberto ou fechado.
   function advance(s, now) {
-    const report = { ms: Math.max(0, now - s.time), harvested: zeroCounts(), trucked: 0, truckCoins: 0, seedCost: 0, jobs: [], born: [], weather: null };
+    const report = { ms: Math.max(0, now - s.time), harvested: zeroCounts(), trucked: 0, truckCoins: 0, stallCoins: 0, seedCost: 0, jobs: [], born: [], turns: [], weather: null };
     if (now <= s.time) return report;
     report.weather = weatherTally(s, s.time, now);
     const limit = Math.min(now, s.time + OFFLINE_CAP);
-    while (s.helpers.length) {
-      const who = s.helpers.indexOf(Math.min(...s.helpers));
-      const job = nextJob(s, Math.max(s.helpers[who], s.time));
-      if (!job || job.at > limit) break;
-      const plot = s.plots[job.index];
-      const next = plot.plan;
-      s.time = job.at;
-      if (plot.crop) {
-        const got = gather(s, plot, job.at);
-        report.harvested[got.id] += 1;
-        report.born.push(...got.born);
-        if (got.coins) {
-          report.trucked += 1;
-          report.truckCoins += got.coins;
-        }
+    for (let job = nextJob(s); job && job.at <= limit; job = nextJob(s)) {
+      const due = seasonStart(s, s.turned + 1) + TURN_WINDOW;
+      if (due <= job.at) {
+        s.time = Math.max(s.time, due);
+        resolveLateTurns(s, s.time, report);
+        continue;
       }
-      if (sow(s, plot, next, job.at)) report.seedCost += CROP[next].seed;
-      s.helpers[who] = job.at + HELPER_MS;
-      report.jobs.push(job.index);
+      s.time = job.at;
+      doJob(s, job, report);
     }
     s.time = now;
+    resolveLateTurns(s, now, report);
     return report;
   }
 
@@ -485,7 +628,7 @@
     for (const { id, unlock } of CROPS) {
       s.crops[id] = unlock === 0 || raw.crops?.[id] === true;
       s.barn[id] = Math.floor(num(raw.barn?.[id], 0));
-      s.worth[id] = s.barn[id] ? num(raw.worth?.[id], s.barn[id], s.barn[id], s.barn[id] * 2) : 0;
+      s.worth[id] = s.barn[id] ? num(raw.worth?.[id], s.barn[id], s.barn[id], s.barn[id] * 3) : 0;
       const book = raw.seeds?.[id];
       const { learn } = CROP[id];
       for (const w of WEATHERS) s.seeds[id].learn[w.id] = Math.floor(num(book?.learn?.[w.id], 0, 0, learn));
@@ -509,7 +652,7 @@
       const p = raw.plots[i] || {};
       const known = (id) => (typeof id === 'string' && Object.hasOwn(CROP, id) && s.crops[id] ? id : null);
       const crop = known(p.crop);
-      const plot = Object.assign(emptyPlot(), { plan: known(p.plan) || crop });
+      const plot = Object.assign(emptyPlot(), { plan: known(p.plan) || crop, terrain: Object.hasOwn(TERRAINS, p.terrain) ? p.terrain : '' });
       if (crop) {
         const plantedAt = Math.min(when(p.plantedAt), s.time);
         const readyAt = Math.min(when(p.readyAt), plantedAt + CROP[crop].grow / 0.5);
@@ -518,18 +661,30 @@
       }
       return plot;
     });
-    s.helpers = Array.from({ length: s.up.ajudante }, (_, i) =>
-      Math.min(when(raw.helpers?.[i]), s.time + HELPER_MS));
+    // Antes da equipe, helpers era só uma lista de horários.
+    for (let i = 0; i < s.up.ajudante; i++) {
+      const h = raw.helpers?.[i];
+      const free = candidates(s);
+      const helper = newHelper((free.find((m) => m.id === h?.id) || free[0]).id, Math.min(when(h?.freeAt ?? h), s.time + 4 * HELPER_MS));
+      if (TASKS.includes(h?.task)) helper.task = h.task;
+      s.helpers.push(helper);
+    }
+    // Campos de outras partes do jogo passam intactos.
+    for (const key of Object.keys(raw)) if (!Object.hasOwn(s, key)) s[key] = raw[key];
+    // Saves de antes da virada não recebem as que já passaram.
+    const seasons = seasonCount(s, s.time);
+    s.turned = Math.floor(num(raw.turned, seasons, 0, seasons));
     return s;
   }
 
   const save = (s) => JSON.stringify(s);
 
   const api = {
-    CROPS, CROP, SEASONS, WEATHERS, WEATHER, CROSS_NAMES, SPELL, SEASON, SEASON_BOOST, UPGRADES, UPGRADE, GOALS, MAX_PLOTS, START_PLOTS, HELPER_MS, OFFLINE_CAP, WAVE_SIZE, DEMAND_MIN,
+    CROPS, CROP, SEASONS, WEATHERS, WEATHER, CROSS_NAMES, SPELL, SEASON, TURNS, TERRAINS, TURN_WINDOW, TASKS, TEAM, MEMBER, STALL_CRATES, SEASON_BOOST, UPGRADES, UPGRADE, GOALS, MAX_PLOTS, START_PLOTS, HELPER_MS, OFFLINE_CAP, WAVE_SIZE, DEMAND_MIN,
     newGame, load, save, advance, touch, plant, harvest, water, sell, quote, unitPrice, demandAt, rising,
     capacity, stored, growMs, quality, truckRate, truckPrice, upgradeCost, plotCost, isRipe, nextCrop,
     spellAt, spellStart, seasonOf, weatherOf, traits, timeToGrow, varietyKey, varietyName, varietyWorth, crossCost, discovered, allVarieties, chooseSeed, cross,
+    hire, candidates, assign, helperSpeed, seasonStart, seasonCount, turnOf, pendingTurn, teamStars, finishTurn,
     buyPlot, buyCrop, buyUpgrade, goalStatus, claimGoal,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

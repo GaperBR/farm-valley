@@ -113,7 +113,9 @@ test('com caminhão os ganhos offline continuam, até 12 horas', () => {
 });
 
 test('offline dá o mesmo resultado que o jogo aberto', () => {
-  const start = rich({ ajudante: 2, caminhao: 1 });
+  const start = rich({ ajudante: 3, caminhao: 1 });
+  R.assign(start, start.helpers[1].id, 'rega');
+  R.assign(start, start.helpers[2].id, 'feira');
   ['alface', 'milho', 'tomate', 'alface'].forEach((id, i) => R.plant(start, i, id, T0));
   const open = structuredClone(start);
   const closed = structuredClone(start);
@@ -127,7 +129,7 @@ test('um ajudante sobrecarregado atende todos os canteiros', () => {
   while (s.plots.length < 12) R.buyPlot(s);
   s.plots.forEach((_, i) => R.plant(s, i, 'alface', T0));
   const r = R.advance(s, T0 + 10 * 60 * SEC);
-  assert.equal(new Set(r.jobs).size, 12);
+  assert.equal(new Set(r.jobs.map((j) => j.index)).size, 12);
 });
 
 test('salvar e carregar preserva a fazenda', () => {
@@ -137,6 +139,7 @@ test('salvar e carregar preserva a fazenda', () => {
   s.seeds.cafe.have = ['geada'];
   s.seeds.cafe.born = { geada: { at: T0, season: 'inverno', how: 'clima' } };
   s.seeds.cafe.use = 'geada';
+  s.fazendeiro = { nome: 'Teste' };
   assert.deepEqual(R.load(R.save(s), T0 + 5 * SEC), s);
 });
 
@@ -148,7 +151,7 @@ test('save estragado é recusado ou consertado', () => {
   assert.equal(s.coins, 0);
   assert.equal(s.plots.length, R.START_PLOTS);
   assert.equal(s.plots[0].crop, null);
-  assert.equal(s.helpers.length, R.UPGRADE.ajudante.max);
+  assert.equal(new Set(s.helpers.map((h) => h.id)).size, R.UPGRADE.ajudante.max);
   R.advance(s, T0 + HOUR);
 });
 
@@ -260,6 +263,9 @@ test('save de antes do clima continua abrindo', () => {
   const old = JSON.parse(R.save(rich({ ajudante: 1 })));
   old.barn.milho = 3;
   old.v = 1;
+  old.helpers = [T0 + 5 * SEC];
+  delete old.turned;
+  for (const p of old.plots) delete p.terrain;
   for (const key of ['seed', 'epoch', 'worth', 'seeds']) delete old[key];
   const s = R.load(JSON.stringify(old), T0 + HOUR);
   assert.equal(s.worth.milho, 3);
@@ -267,6 +273,101 @@ test('save de antes do clima continua abrindo', () => {
   R.plant(s, 0, 'alface', s.time);
   R.advance(s, T0 + HOUR);
   assert.equal(s.time, T0 + HOUR);
+});
+
+test('ajudante rende mais no tempo e na tarefa de que gosta', () => {
+  const s = rich();
+  assert.equal(R.hire(s, 'nair', T0), true);
+  assert.equal(R.hire(s, 'nair', T0), false);
+  const [nair] = s.helpers;
+  const normal = R.helperSpeed(s, nair, T0);
+  assert.ok(R.helperSpeed(s, nair, T0 + R.SPELL) > normal);
+  assert.ok(R.helperSpeed(s, nair, dayOf(s, 'geada')) < normal);
+  assert.equal(R.assign(s, 'nair', 'feira'), true);
+  assert.ok(R.helperSpeed(s, nair, T0) > normal);
+  assert.equal(R.assign(s, 'nair', 'dormir'), false);
+});
+
+test('equipe com rega e feira trabalha sozinha, e rega espera a chuva passar', () => {
+  const s = rich({ ajudante: 2 });
+  R.assign(s, s.helpers[0].id, 'feira');
+  R.assign(s, s.helpers[1].id, 'rega');
+  s.barn.milho = s.worth.milho = 12;
+  R.plant(s, 0, 'cacau', T0 + R.SPELL);
+  s.time = T0 + R.SPELL;
+  const r = R.advance(s, T0 + R.SPELL + 60 * SEC);
+  assert.equal(s.barn.milho, 0);
+  assert.ok(r.stallCoins > 0);
+  assert.equal(s.plots[0].watered, false);
+  let t = s.time;
+  while (R.weatherOf(s, R.spellAt(s, t)).id === 'chuva') t += R.SPELL;
+  R.advance(s, t);
+  R.advance(s, t + 60 * SEC);
+  assert.equal(s.plots[0].watered, true);
+});
+
+test('ajudante parado não trava os outros', () => {
+  const s = rich({ ajudante: 2, caminhao: 1 });
+  R.assign(s, s.helpers[0].id, 'rega');
+  R.plant(s, 0, 'alface', T0 + R.SPELL);
+  s.time = T0 + R.SPELL;
+  assert.ok(R.advance(s, T0 + R.SPELL + 60 * SEC).harvested.alface > 3);
+});
+
+test('a virada espera um dia e muda canteiros conforme as estrelas', () => {
+  const s = rich();
+  const end = T0 + R.SEASON;
+  assert.equal(R.pendingTurn(s, end - 1), null);
+  assert.equal(R.finishTurn(s, 3, end - 1), null);
+  R.advance(s, end + 1);
+  assert.equal(R.pendingTurn(s, s.time).id, 'enchente');
+  const coins = s.coins;
+  const done = R.finishTurn(s, 3, s.time);
+  assert.equal(done.changed.length, 3);
+  assert.equal(s.plots.filter((p) => p.terrain === 'lago').length, 3);
+  assert.ok(s.coins > coins);
+  assert.equal(R.finishTurn(s, 3, s.time), null);
+  assert.deepEqual(R.load(R.save(s), s.time), s);
+});
+
+test('quem não joga a virada recebe o resultado dos ajudantes, sem perder nada', () => {
+  const s = rich({ ajudante: 1 });
+  R.plant(s, 0, 'cacau', T0);
+  const { turns } = R.advance(s, T0 + 2 * R.SEASON + R.TURN_WINDOW);
+  assert.deepEqual(turns.map((t) => [t.turn.id, t.stars]), [['enchente', 1], ['seca', 1]]);
+  assert.equal(s.plots.length, 4);
+  assert.equal(s.plots.filter((p) => p.terrain).length, 2);
+  for (let n = 3; n < 12; n++) R.advance(s, T0 + n * R.SEASON + R.TURN_WINDOW);
+  assert.equal(s.plots.every((p) => p.terrain), true);
+});
+
+test('virada no meio do trabalho dá o mesmo resultado aberto ou fechado', () => {
+  const start = rich({ ajudante: 2, caminhao: 1 });
+  start.time = T0 + R.SEASON + R.TURN_WINDOW - 60 * SEC;
+  for (const i of [0, 1, 2, 3]) R.plant(start, i, 'alface', start.time);
+  const end = start.time + 5 * 60 * SEC;
+  const open = structuredClone(start);
+  for (let t = open.time + 500; t <= end; t += 500) R.advance(open, t);
+  R.advance(start, end);
+  assert.equal(start.turned, 1);
+  assert.deepEqual(open, start);
+});
+
+test('cada terreno dá a sua vantagem e continua depois da colheita', () => {
+  const grow = (terrain) => {
+    const s = rich();
+    s.plots[0].terrain = terrain;
+    R.plant(s, 0, 'milho', T0);
+    const ms = s.plots[0].readyAt - T0;
+    R.harvest(s, 0, s.plots[0].readyAt);
+    assert.equal(s.plots[0].terrain, terrain);
+    return { ms, worth: s.worth.milho, learn: s.seeds.milho.learn.sol };
+  };
+  assert.deepEqual(grow(''), { ms: 30 * SEC, worth: 1, learn: 1 });
+  assert.equal(grow('lago').ms, 24 * SEC);
+  assert.equal(grow('forte').worth, 1.2);
+  assert.equal(grow('escura').learn, 2);
+  assert.equal(grow('nova').ms, 22.5 * SEC);
 });
 
 test('objetivo só paga quando cumprido, e uma vez', () => {
