@@ -175,13 +175,13 @@ async function frames() {
   await page.addScriptTag({ path: path.join(__dirname, 'arte-svg.js') });
   const source = await page.evaluate(() => {
     const { ICON, FIELD } = globalThis.ArteSvg;
-    const { EQUIPE, desenhar } = globalThis.Personagem;
-    const face = (id) => desenhar(EQUIPE[id], { busto: true }).replace('<svg ', '<svg width="100" height="100" ');
+    const { EQUIPE, retrato } = globalThis.Personagem;
+    const face = (id) => retrato(EQUIPE[id]).toDataURL().split(',')[1]; // já nasce em pixels
     return { icons: ICON, fields: FIELD, faces: Object.fromEntries(Object.keys(EQUIPE).map((id) => [id, face(id)])) };
   });
   const draw = (body, size, outline = true) => page.evaluate(pixelate, { body, size, outline });
   const all = async (map, size) => Object.fromEntries(await Promise.all(Object.entries(map).map(async ([id, body]) => [id, await draw(body, size)])));
-  const data = { icons: await all(source.icons, 24), faces: await all(source.faces, 32), plants: await all(source.fields, 40) };
+  const data = { icons: await all(source.icons, 24), faces: source.faces, plants: await all(source.fields, 40) };
   fs.writeFileSync(path.join(ROOT, 'js/arte.js'), `// Gerado por ferramentas/gerar-pixels.js. Não edite: mude ferramentas/arte-svg.js e gere de novo.
 (function (root) {
   'use strict';

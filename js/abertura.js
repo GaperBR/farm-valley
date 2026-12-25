@@ -12,7 +12,7 @@
   const escapar = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   const calmo = matchMedia('(prefers-reduced-motion: reduce)');
 
-  const ZEFA = { pele: 4, cabelo: 'coque', corCabelo: 6, olhos: 0, rosto: 'oculos', chapeu: 'nenhum', roupa: 'vestido', corRoupa: 5 };
+  const ZEFA = { pele: 6, cabelo: 'coque', corCabelo: 6, olhos: 1, rosto: 'liso', oculos: 'redondo', chapeu: 'nenhum', corChapeu: 5, roupa: 'vestido', corRoupa: 5, corBota: 1, extra: 'cachecol', corExtra: 2, corpo: 'medio' };
   const TEMPO_DO_QUADRO = 9000;
 
   // ---- peças dos quadros (1000 x 1000; o miolo aparece em qualquer tela) ----
@@ -45,11 +45,18 @@
     return html;
   }
   const pix = (corpo, caixaVista, x = 0, y = 0, k = 1) => { const tela = emPixels(corpo, caixaVista, k); return tela ? imagem(tela, x + caixaVista[0] * k, y + caixaVista[1] * k, caixaVista[2] * k, caixaVista[3] * k) : ''; };
-  const CAIXA_PESSOA = [-14, -30, 90, 118];
-  const retrato = (visual, opcoes, k) => emPixels(P.desenhar(visual, { pose: {}, ...opcoes }).replace('width="270" height="354"', 'x="-14" y="-30" width="90" height="118"'), CAIXA_PESSOA, k, 2.6, JSON.stringify([visual, opcoes]));
-  const POSES = { mexendo: [{ braco: -82, inclina: 4 }, { braco: -34, inclina: 9 }], regando: [{ braco: -44, inclina: 5 }, { braco: -36, inclina: 5 }], respira: [{}] };
+  // Pessoas: k = 1 dá mais ou menos 84 unidades de altura no quadro.
+  const POSES = {
+    mexendo: [{ gesto: 'cavar', quadro: 0 }, { gesto: 'cavar', quadro: 1 }], regando: [{ gesto: 'regar', quadro: 0 }, { gesto: 'regar', quadro: 1 }],
+    respira: [{}],
+  };
   const pessoa = (x, y, k, visual, opcoes = {}, cls = 'respira') => {
-    const quadros = (POSES[cls] || POSES.respira).map((pose, i) => { const tela = retrato(visual, { ...opcoes, pose }, k); return tela ? `<g class="${i ? 'pose dois' : 'pose'}">${imagem(tela, x - 44 * k, y - 110 * k, 90 * k, 118 * k)}</g>` : ''; });
+    const u = k * 0.92; const n = k < 1.4 ? 0.5 : 1;
+    const quadros = (POSES[cls] || POSES.respira).map((pose, i) => {
+      const chave = `gente|${n}|${JSON.stringify([visual, opcoes, pose])}`;
+      if (!prontos.has(chave)) prontos.set(chave, P.desenhar(visual, { ...opcoes, pose, n }));
+      return `<g class="${i ? 'pose dois' : 'pose'}">${imagem(prontos.get(chave), x - (P.LARGO / 2) * u, y + P.TOPO * u, P.LARGO * u, P.ALTO * u)}</g>`;
+    });
     return `${pix(bola(0, 0, 17, '#1c260a', 5, 'opacity=".3"'), [-20, -7, 40, 14], x, y, k)}<g class="${quadros.length > 1 ? 'alterna' : 'respira'}">${quadros.join('')}</g>`;
   };
   const nuvem = (x, y, k, o = 0.95) => `<g opacity="${o}">${pix(`${bola(0, 6, 60, '#c6dff0', 18)}${bola(0, 0, 60, '#fff', 22)}${bola(-26, -14, 30, '#fff', 24)}${bola(14, -22, 38, '#fff', 30)}`, [-64, -56, 130, 82], x, y, k)}</g>`;
@@ -185,16 +192,27 @@
   }
 
   // ---- criação ----
-  const GRUPOS = [
-    { campo: 'pele', nome: 'Pele', cores: P.PELES },
-    { campo: 'cabelo', nome: 'Cabelo', modelos: P.CABELOS, sem: { chapeu: 'nenhum' } },
-    { campo: 'corCabelo', nome: 'Cor do cabelo', cores: P.CABELOS_COR },
-    { campo: 'olhos', nome: 'Cor dos olhos', cores: P.OLHOS },
-    { campo: 'rosto', nome: 'Rosto', modelos: P.ROSTOS },
-    { campo: 'chapeu', nome: 'Chapéu', modelos: P.CHAPEUS },
-    { campo: 'roupa', nome: 'Roupa', modelos: P.ROUPAS, inteiro: true },
-    { campo: 'corRoupa', nome: 'Cor da roupa', cores: P.ROUPAS_COR },
+  // Cada aba junta as opções de uma parte. foco diz o que o botão mostra: a cabeça, o corpo ou os pés.
+  const semChapeu = { chapeu: 'nenhum' };
+  const ABAS = [
+    { nome: 'Você', grupos: [
+      { campo: 'pele', nome: 'Pele', cores: P.PELES }, { campo: 'corpo', nome: 'Corpo', modelos: P.CORPOS, foco: 'corpo' }] },
+    { nome: 'Rosto', grupos: [
+      { campo: 'formaOlho', nome: 'Olhos', modelos: P.FORMAS_OLHO, sem: semChapeu }, { campo: 'olhos', nome: 'Cor dos olhos', cores: P.OLHOS },
+      { campo: 'boca', nome: 'Boca', modelos: P.BOCAS, sem: semChapeu }, { campo: 'barba', nome: 'Barba', modelos: P.BARBAS, sem: semChapeu },
+      { campo: 'rosto', nome: 'Marcas', modelos: P.ROSTOS, sem: semChapeu }, { campo: 'oculos', nome: 'Óculos', modelos: P.LENTES, sem: semChapeu }] },
+    { nome: 'Cabelo', grupos: [
+      { campo: 'corCabelo', nome: 'Cor', cores: P.CABELOS_COR }, { campo: 'cabelo', nome: 'Corte', modelos: P.CABELOS, sem: semChapeu }] },
+    { nome: 'Roupa', grupos: [
+      { campo: 'roupa', nome: 'Roupa', modelos: P.ROUPAS, foco: 'corpo' }, { campo: 'corRoupa', nome: 'Cor da roupa', cores: P.ROUPAS_COR },
+      { campo: 'baixo', nome: 'Parte de baixo', modelos: P.BAIXOS, foco: 'pes', quando: (v) => !['macacao', 'vestido', 'jardineira'].includes(v.roupa) }, { campo: 'corCalca', nome: 'Cor da parte de baixo', cores: P.CALCAS_COR, quando: (v) => v.roupa !== 'vestido' },
+      { campo: 'calcado', nome: 'Calçado', modelos: P.CALCADOS, foco: 'pes' }, { campo: 'corBota', nome: 'Cor do calçado', cores: P.BOTAS_COR }] },
+    { nome: 'Extras', grupos: [
+      { campo: 'chapeu', nome: 'Chapéu', modelos: P.CHAPEUS }, { campo: 'corChapeu', nome: 'Cor do chapéu e dos laços', cores: P.ROUPAS_COR },
+      { campo: 'extra', nome: 'Acessório', modelos: P.EXTRAS, foco: 'corpo' }, { campo: 'corExtra', nome: 'Cor do acessório', cores: P.ROUPAS_COR, quando: (v) => v.extra !== 'nenhum' }] },
   ];
+  // Recorte do desenho em cada botão: x, y e lado do quadrado, em pixels.
+  const RECORTE = { rosto: [24, 28, 48], corpo: [12, 62, 72], pes: [22, 88, 52] };
   const GIRO = [['frente', 1], ['lado', 1], ['costas', 1], ['lado', -1]];
 
   async function criar(caixaEl, { inicial, aoConfirmar, aoCancelar }) {
@@ -204,38 +222,61 @@
       <div class="palco"><svg viewBox="150 380 700 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${fundo(...VALE)}${nuvem(300, 440, 0.7)}${nuvem(720, 420, 0.6)}${pecaEm(D.casa(false), 300, 640, 0.9)}${pecaEm(D.arvore('ipe', 2, 'primavera'), 700, 660, 1.1)}${pecaEm(D.arvore('comum', 1, 'primavera'), 800, 672, 1.2)}${pecaEm(D.arvore('comum', 3, 'primavera'), 185, 676, 1.2)}${pix(bola(0, 0, 92, '#d9b377', 20, 'stroke="#94703a" stroke-width="4"'), [-96, -24, 192, 48], 500, 762)}</svg><div class="modelo-vivo"></div>
         <button type="button" class="botao claro sorte">Sortear</button>
         <button type="button" class="menu girar esq" aria-label="Girar para a esquerda">${root.Arte.icon('seta')}</button><button type="button" class="menu girar dir" aria-label="Girar para a direita">${root.Arte.icon('seta')}</button></div>
-      <div class="opcoes-criador"><h2 tabindex="-1">Quem vai cuidar da fazenda?</h2>
+      <div class="partes" role="tablist" aria-label="Partes do personagem">${ABAS.map((aba, i) => `<button type="button" role="tab" id="parte-${i}" aria-controls="painel-${i}">${aba.nome}</button>`).join('')}</div>
+      <div class="opcoes-criador">${ABAS.map((aba, i) => `<div role="tabpanel" id="painel-${i}" aria-labelledby="parte-${i}">${i ? '' : `<h2 tabindex="-1">Quem vai cuidar da fazenda?</h2>
         <div class="nomes"><label>Seu nome<input name="nome" maxlength="16" autocomplete="off" value="${escapar(inicial?.nome || '')}" aria-describedby="erro-nome"><span id="erro-nome" role="alert"></span></label>
-        <label>Nome da fazenda<input name="fazenda" maxlength="18" autocomplete="off" placeholder="Boa Esperança" value="${escapar(inicial?.fazenda || '')}"></label></div>
-        ${GRUPOS.map((g) => `<fieldset class="grupo" data-campo="${g.campo}"><legend>${g.nome}</legend><div>${g.cores
-    ? g.cores.map((cor, i) => `<button type="button" class="tinta" data-v="${i}" style="background:${cor}" aria-label="${g.nome} ${i + 1}"></button>`).join('')
-    : Object.entries(g.modelos).map(([v, nome]) => `<button type="button" class="modelo casa" data-v="${v}"><i></i><span>${nome}</span></button>`).join('')}</div></fieldset>`).join('')}
+        <label>Nome da fazenda<input name="fazenda" maxlength="18" autocomplete="off" placeholder="Boa Esperança" value="${escapar(inicial?.fazenda || '')}"></label></div>`}
+        ${aba.grupos.map((g) => `<fieldset class="grupo" data-campo="${g.campo}"><legend>${g.nome}</legend><div>${g.cores
+    ? g.cores.map((cor, n) => `<button type="button" class="tinta" data-v="${n}" style="background:${cor}" aria-label="${g.nome} ${n + 1}"></button>`).join('')
+    : Object.entries(g.modelos).map(([v, nome]) => `<button type="button" class="modelo casa" data-v="${v}"><i></i><span>${nome}</span></button>`).join('')}</div></fieldset>`).join('')}</div>`).join('')}
       </div>
       <div class="pronto-criador">${aoCancelar ? '<button type="button" class="botao claro cancelar">Cancelar</button>' : ''}<button class="botao">${aoCancelar ? 'Salvar' : 'Pronto'}</button></div></form>`);
     caixaEl.innerHTML = html;
     const $ = (s) => caixaEl.querySelector(s);
 
+    let aberta = 0;
     let pedido = 0;
-    async function desenhar() {
+    function abrirAba(i, foco) {
+      aberta = i;
+      ABAS.forEach((_, n) => { const b = $(`#parte-${n}`); b.setAttribute('aria-selected', String(n === i)); b.tabIndex = n === i ? 0 : -1; $(`#painel-${n}`).hidden = n !== i; });
+      if (foco) $(`#parte-${i}`).focus();
+      $('.opcoes-criador').scrollTop = 0;
+      desenhar();
+    }
+    function desenhar() {
       const este = ++pedido;
       const [lado, vira] = GIRO[giro];
-      const botoes = [];
-      for (const g of GRUPOS) {
-        for (const b of caixaEl.querySelectorAll(`[data-campo=${g.campo}] button`)) {
+      const boneco = $('.modelo-vivo');
+      const tela = P.desenhar(visual, { lado });
+      tela.className = 'px respira';
+      boneco.replaceChildren(tela);
+      boneco.style.transform = vira < 0 ? 'scaleX(-1)' : '';
+      const fazer = [];
+      for (const g of ABAS[aberta].grupos) {
+        const linha = $(`[data-campo=${g.campo}]`);
+        linha.hidden = !!g.quando && !g.quando(visual);
+        for (const b of linha.querySelectorAll('button')) {
           const v = g.cores ? +b.dataset.v : b.dataset.v;
           b.setAttribute('aria-pressed', String(visual[g.campo] === v));
-          if (g.modelos) botoes.push([b.querySelector('i'), { ...visual, ...g.sem, [g.campo]: v }, g.inteiro]);
+          if (g.modelos && !linha.hidden) fazer.push([b.querySelector('i'), { ...visual, ...g.sem, [g.campo]: v }, g.foco || 'rosto']);
         }
       }
-      if (prontos.size > 500) prontos.clear();
-      const telas = await montar(() => [retrato(visual, { lado }, 1.3), ...botoes.map(([, v]) => retrato(v, {}, 1.05))]);
-      if (este !== pedido) return; // a pessoa já escolheu outra coisa
-      const boneco = $('.modelo-vivo');
-      boneco.replaceChildren(copia(telas[0]));
-      boneco.style.transform = vira < 0 ? 'scaleX(-1)' : '';
-      botoes.forEach(([i, , inteiro], n) => { i.className = inteiro ? 'inteiro' : 'busto'; i.replaceChildren(copia(telas[n + 1])); });
+      // Os botões são pintados aos poucos, para a tela responder na hora.
+      const seguir = () => {
+        const limite = performance.now() + 9;
+        while (este === pedido && fazer.length && performance.now() < limite) {
+          const [i, v, foco] = fazer.shift(); const marca = JSON.stringify(v);
+          if (i.dataset.feito === marca) continue;
+          i.dataset.feito = marca;
+          const [x, y, q] = RECORTE[foco]; const c = D.novaTela(q, q); c.className = 'px';
+          c.getContext('2d').drawImage(P.desenhar(v), -x, -y); i.replaceChildren(c);
+        }
+        if (este === pedido && fazer.length) requestAnimationFrame(seguir);
+      };
+      seguir();
     }
-    const copia = (tela) => { const c = D.novaTela(tela.width, tela.height); c.className = 'px'; c.getContext('2d').drawImage(tela, 0, 0); return c; };
+    $('.partes').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) abrirAba(+b.id.slice(6)); });
+    $('.partes').addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); abrirAba((aberta + d + ABAS.length) % ABAS.length, true); } });
     caixaEl.querySelector('.opcoes-criador').addEventListener('click', (e) => {
       const b = e.target.closest('[data-v]');
       if (!b) return;
@@ -253,6 +294,7 @@
       e.preventDefault();
       const nome = campoNome.value.trim();
       if (!nome) {
+        abrirAba(0);
         campoNome.classList.add('erro');
         $('#erro-nome').textContent = 'Escreva um nome para continuar.';
         campoNome.focus();
@@ -260,7 +302,7 @@
       }
       aoConfirmar({ nome, fazenda: $('[name=fazenda]').value.trim() || 'Boa Esperança', visual });
     });
-    desenhar();
+    abrirAba(0);
     $('h2').focus({ preventScroll: true });
   }
 

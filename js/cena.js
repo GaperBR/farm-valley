@@ -159,7 +159,7 @@
   const mato = (i) => [D.moita(i % 4, estacao, false), D.pedra(i % 6, 1.2), D.toco(), D.moita(i % 3, estacao, true), D.pedra(i % 5, 0.9)][(i * 7 + 2) % 5];
 
   // ---- gente e bichos ----
-  const ALTURA = 50;
+  const TAMANHO = 0.63; // unidades da cena por unidade da pessoa
   const quadros = new Map();
   // Transforma o desenho em SVG em imagem de canvas, uma vez por pose.
   function imagemDe(chave, svg, w, h, contorno) {
@@ -270,6 +270,18 @@
     ator.lado = Math.abs(dx) > Math.abs(dy) * 0.8 ? 'lado' : dy < 0 ? 'costas' : 'frente';
   }
 
+  const pessoas = new Map();
+  function pessoaPronta(a, n, pose, pisca) {
+    const chave = `${a.marca}|${n}|${a.lado}|${a.mao}|${a.caixa}|${pose.fase ?? ''}|${pose.gesto || ''}${pose.quadro ?? ''}|${pisca}`;
+    let img = pessoas.get(chave);
+    if (!img) {
+      if (pessoas.size > 900) pessoas.clear();
+      img = P.desenhar(pisca ? { ...P.limpar(a.visual), formaOlho: 'feliz' } : a.visual, { lado: a.lado, mao: a.mao, caixa: a.caixa, pose, n });
+      pessoas.set(chave, img);
+    }
+    return img;
+  }
+
   function pintarAtor(c, a, agora) {
     const meio = Math.floor(a.andado / 7) % 2;
     if (a.tipo !== 'pessoa') {
@@ -278,19 +290,19 @@
       colar(c, feita, a.x, a.y, { vira: a.vira, k: a.tipo === 'vaca' ? 1 : 0.92 });
       return;
     }
-    const f = a.andando ? Math.floor(a.andado / 6) % 4 : 0;
-    const bate = Math.floor(agora / 190) % 2;
-    let pose = { passo: [22, 0, -22, 0][f], pulo: a.andando && f % 2 ? -1.6 : 0 };
-    if (a.pose === 'colher') pose = { braco: bate ? -82 : -34, inclina: bate ? 4 : 9 };
-    if (a.pose === 'regar') pose = { braco: bate ? -44 : -36, inclina: 5 };
-    const chave = [a.marca, a.lado, a.mao, a.caixa, JSON.stringify(pose)].join('|');
-    const img = imagemDe(chave, () => P.desenhar(a.visual, { lado: a.lado, mao: a.mao, caixa: a.caixa, pose }), 225, 295, 3) || a.ultimaImagem;
-    c.beginPath(); c.ellipse(a.x + 2, a.y, 11, 4, 0, 0, 7); c.fillStyle = 'rgba(28,38,10,.32)'; c.fill();
-    if (!img) return;
-    a.ultimaImagem = img;
-    const k = ALTURA / 84; const vira = a.lado === 'lado' ? a.vira : 1;
-    colar(c, { tela: img, x: -44 * k, y: -110 * k, w: 90 * k, h: 118 * k }, a.x, a.y, { vira, inclina: a.andando ? 0 : Math.sin(agora / 700 + a.x) * 0.025 });
-    if (a.pose === 'regar') for (let i = 0; i < 9; i++) { const t = (agora / 420 + i / 9) % 1; D.bola(c, a.x + vira * (22 + (i % 3) * 5), a.y - 17 + t * 17, 1.2, '#bfe9ff', 1.9); }
+    const bate = Math.floor(agora / 260) % 2;
+    const pose = a.andando ? { fase: (Math.floor(a.andado / 5) % 6) / 6 } : a.pose ? { gesto: a.mao === 'enxada' ? 'cavar' : a.pose, quadro: bate } : {};
+    const pisca = (agora + a.x * 90) % 3800 < 130;
+    c.beginPath(); c.ellipse(a.x + 1, a.y, 11, 4.4, 0, 0, 7); c.fillStyle = 'rgba(28,38,10,.34)'; c.fill();
+    // A pessoa é desenhada na grade final de pixels: só estica quando o zoom pede.
+    const medida = TAMANHO * escala * 2; const n = medida > 1.7 ? 1 : 0.5; const r = n === 1 ? medida / 2 : medida;
+    const estica = r > 0.78 && r < 1.28 ? 1 : r;
+    const img = pessoaPronta(a, n, pose, pisca);
+    const w = Math.round(img.width * estica); const h = Math.round(img.height * estica); const vira = a.lado === 'lado' ? a.vira : 1;
+    c.setTransform(vira, 0, 0, 1, Math.round(a.x * escala) + origemX, Math.round(a.y * escala) + origemY);
+    c.drawImage(img, -Math.round(w / 2), Math.round((P.TOPO / P.ALTO) * h), w, h);
+    c.setTransform(escala, 0, 0, escala, origemX, origemY);
+    if (a.pose === 'regar') for (let i = 0; i < 9; i++) { const t = (agora / 420 + i / 9) % 1; D.bola(c, a.x + a.vira * (24 + (i % 3) * 4), a.y - 23 + t * 23, 1.2, '#bfe9ff', 1.9); }
   }
 
   function ajustarElenco() {
@@ -343,7 +355,7 @@
     const mudou = Math.abs(w - largura) > 1 || Math.abs(h - altura) > 120;
     largura = w; altura = h;
     const denso = devicePixelRatio || 1;
-    const ponto = Math.max(1, Math.round((w >= 1000 ? 2 : 1.4) * denso)) / denso;
+    const ponto = Math.max(1, Math.round((w >= 1000 ? 2 : 1) * denso)) / denso;
     dpr = 1 / ponto; nitido = Math.min(2, denso);
     tela.width = Math.ceil(w / ponto); tela.height = Math.ceil(h / ponto);
     tela.style.width = `${tela.width * ponto}px`; tela.style.height = `${tela.height * ponto}px`;
@@ -550,7 +562,7 @@
         if (g.i === lerEstado().plots.length) avisar.aoAbrir();
         else {
           const m = paraMundo(g.de.x, g.de.y);
-          const quem = atores.find((a) => a.ajudante && Math.abs(a.x - m.x) < 16 && m.y < a.y + 6 && m.y > a.y - 54);
+          const quem = atores.find((a) => a.ajudante && Math.abs(a.x - m.x) < 16 && m.y < a.y + 6 && m.y > a.y - 64);
           const predio = enfeites.find((o) => o.nome && Math.abs(m.x - o.x) < 70 && m.y < o.y + 40 && m.y > o.y - 100);
           if (quem) avisar.aoVisitar('equipe'); else if (predio && predio.nome !== 'casa') avisar.aoVisitar(predio.nome);
         }
