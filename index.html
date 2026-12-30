@@ -9,8 +9,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icone-192.png">
 <link rel="apple-touch-icon" href="icons/icone-192.png">
-<link rel="stylesheet" href="css/jogo.css">
-<link rel="stylesheet" href="css/cena.css">
+<link rel="stylesheet" href="css/jogo.css?v=1">
+<link rel="stylesheet" href="css/cena.css?v=1">
 </head>
 <body data-view="fazenda">
 <h1 class="sr">Farm Valley</h1>
@@ -36,6 +36,7 @@
 <nav class="abas" id="abas" aria-label="Telas">
   <button type="button" data-go="metas"><span data-icon="pedidos"></span><b>Pedidos</b><i></i></button>
   <button type="button" data-go="feira"><span data-icon="feira"></span><b>Feira</b><i></i></button>
+  <button type="button" data-go="animais"><span data-icon="galinha"></span><b>Animais</b><i></i></button>
   <button type="button" data-go="colecao"><span data-icon="selecao"></span><b>Sementes</b><i></i></button>
   <button type="button" data-go="equipe"><span data-icon="ajudante"></span><b>Equipe</b><i></i></button>
   <button type="button" data-go="melhorias"><span data-icon="martelo"></span><b>Melhorias</b><i></i></button>
@@ -46,6 +47,7 @@
   <div class="marcadores" id="marcadores" role="group" aria-label="Trocar de tela">
     <button type="button" data-go="metas" aria-label="Pedidos e metas"><span data-icon="pedidos"></span></button>
     <button type="button" data-go="feira" aria-label="Feira"><span data-icon="feira"></span></button>
+    <button type="button" data-go="animais" aria-label="Animais"><span data-icon="galinha"></span></button>
     <button type="button" data-go="colecao" aria-label="Sementes"><span data-icon="selecao"></span></button>
     <button type="button" data-go="equipe" aria-label="Equipe"><span data-icon="ajudante"></span></button>
     <button type="button" data-go="melhorias" aria-label="Melhorias"><span data-icon="martelo"></span></button>
@@ -59,6 +61,7 @@
     <div class="rolagem">
       <div class="folha" id="metas"></div>
       <div class="folha" id="feira"></div>
+      <div class="folha" id="animais"></div>
       <div class="folha" id="colecao"></div>
       <div class="folha" id="equipe"></div>
       <div class="folha" id="melhorias"></div>
@@ -72,6 +75,25 @@
   <h2 id="volta-titulo">Enquanto você esteve fora</h2>
   <div id="volta-texto"></div>
   <form method="dialog"><button class="botao">Voltar para a fazenda</button></form>
+</dialog>
+
+<dialog id="novidades" class="janela" aria-labelledby="novidades-titulo">
+  <h2 id="novidades-titulo">Novidades</h2>
+  <div id="novidades-texto"></div>
+  <form method="dialog" class="opcoes">
+    <button class="botao" id="novidades-ir"></button>
+    <button class="botao claro" value="">Voltar para a fazenda</button>
+  </form>
+</dialog>
+
+<dialog id="socorro" class="janela" aria-labelledby="socorro-titulo">
+  <h2 id="socorro-titulo"></h2>
+  <p id="socorro-texto"></p>
+  <div class="opcoes">
+    <button type="button" class="botao" id="socorro-tentar">Recarregar</button>
+    <button type="button" class="botao claro" id="socorro-copia"></button>
+    <button type="button" class="botao claro" id="socorro-nova">Começar outra fazenda</button>
+  </div>
 </dialog>
 
 <dialog id="previsao" class="janela" aria-labelledby="previsao-titulo">
@@ -136,6 +158,7 @@
   <p>O jogo salva sozinho neste aparelho.</p>
   <div class="opcoes">
     <button type="button" class="botao claro" id="som" aria-pressed="true">Som ligado</button>
+    <button type="button" class="botao claro" id="ver-novidades">Novidades</button>
     <button type="button" class="botao claro" id="visual">Mudar o fazendeiro</button>
     <button type="button" class="botao claro" id="historia">Ver a historinha</button>
     <button type="button" class="botao claro" id="recomecar">Recomeçar do zero</button>
@@ -150,14 +173,16 @@
   <p>A fazenda continua por lá. Para jogar aqui, recarregue esta página.</p>
 </dialog>
 
-<script src="js/regras.js"></script>
-<script src="js/personagem.js"></script>
-<script src="js/pintura.js"></script>
-<script src="js/arte.js"></script>
-<script src="js/virada.js"></script>
-<script src="js/telavirada.js"></script>
-<script src="js/cena.js"></script>
-<script src="js/abertura.js"></script>
-<script src="js/tela.js"></script>
+<script src="js/regras.js?v=1"></script>
+<script src="js/personagem.js?v=1"></script>
+<script src="js/pintura.js?v=1"></script>
+<script src="js/arte.js?v=1"></script>
+<script src="js/virada.js?v=1"></script>
+<script src="js/telavirada.js?v=1"></script>
+<script src="js/cena.js?v=1"></script>
+<script src="js/abertura.js?v=1"></script>
+<script src="js/novidades.js?v=1"></script>
+<script src="js/cofre.js?v=1"></script>
+<script src="js/tela.js?v=1"></script>
 </body>
 </html>

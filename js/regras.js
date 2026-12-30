@@ -45,7 +45,7 @@
   const TURN_WINDOW = 24 * HOUR; // tempo para jogar a virada antes de os ajudantes resolverem
 
   // likes e hates: tempo em que rende mais ou menos. good: tarefa preferida.
-  const TASKS = ['lavoura', 'rega', 'feira'];
+  const TASKS = ['lavoura', 'rega', 'feira', 'bichos'];
   const TEAM = [
     { id: 'cida', name: 'Cida', likes: 'sol', hates: 'geada', good: 'feira' },
     { id: 'tiao', name: 'Tião', likes: 'chuva', hates: 'seca', good: 'lavoura' },
@@ -81,6 +81,28 @@
     { id: 'cacau', name: 'Cacau', seed: 20000, price: 95000, grow: 2 * HOUR, unlock: 400000, season: 'verao', learn: 5, wave: 37 * MIN },
   ];
   const CROP = Object.fromEntries(CROPS.map((c) => [c.id, c]));
+
+  // ---- animais ----
+  // Cada criação come caixas de uma planta e devolve uma caixa de produto por animal.
+  // eats: caixas por animal. time: demora no ritmo normal. start: animais que já vivem na fazenda.
+  // likes e hates: tempo em que produz mais rápido ou mais devagar.
+  const ANIMALS = [
+    { id: 'galinha', name: 'Galinhas', home: 'galinheiro', feed: 'alface', eats: 2, gives: 'ovo', time: 2 * MIN, open: 400, start: 2, max: 6, base: 250, factor: 1.9, likes: 'sol', hates: 'geada' },
+    { id: 'vaca', name: 'Vacas', home: 'curral', feed: 'milho', eats: 3, gives: 'leite', time: 8 * MIN, open: 4000, start: 1, max: 6, base: 3000, factor: 2, likes: 'chuva', hates: 'seca' },
+    { id: 'porco', name: 'Porcos', home: 'chiqueiro', feed: 'tomate', eats: 4, gives: 'trufa', time: 20 * MIN, open: 25000, start: 1, max: 6, base: 18000, factor: 2, likes: 'geada', hates: 'seca' },
+  ];
+  const ANIMAL = Object.fromEntries(ANIMALS.map((a) => [a.id, a]));
+  const PRODUCTS = [
+    { id: 'ovo', name: 'Ovos', price: 50, wave: 13 * MIN },
+    { id: 'leite', name: 'Leite', price: 650, wave: 17 * MIN },
+    { id: 'trufa', name: 'Trufas', price: 5200, wave: 23 * MIN },
+  ];
+  // Tudo o que vai para o celeiro e para a feira.
+  const GOODS = [...CROPS, ...PRODUCTS];
+  const GOOD = Object.fromEntries(GOODS.map((g) => [g.id, g]));
+  const HAPPY = 1.3;
+  const SAD = 0.7;
+  const PET_CUT = 0.25; // um carinho por rodada corta 25% do que falta
 
   const UPGRADES = [
     { id: 'ajudante', name: 'Ajudante', base: 250, factor: 2.6, max: 8 },
@@ -130,7 +152,7 @@
   const NAME_MAX = 18;
 
   const total = (counts) => Object.values(counts).reduce((a, b) => a + b, 0);
-  const zeroCounts = () => Object.fromEntries(CROPS.map((c) => [c.id, 0]));
+  const zeroCounts = (list = CROPS) => Object.fromEntries(list.map((c) => [c.id, 0]));
 
   const GOALS = [
     { text: 'Colha 4 alfaces', target: 4, reward: 10, value: (s) => s.stats.harvested.alface },
@@ -142,13 +164,18 @@
     { text: 'Contrate um ajudante', target: 1, reward: 200, value: (s) => s.up.ajudante },
     { text: 'Descubra uma semente nova', target: 1, reward: 250, value: (s) => discovered(s) },
     { text: 'Tenha 8 canteiros', target: 8, reward: 300, value: (s) => s.plots.length },
+    { pen: true, text: 'Abra o galinheiro', target: 1, reward: 300, value: (s) => +s.pens.galinha.open },
+    { pen: true, text: 'Recolha 10 caixas de ovos', target: 10, reward: 500, value: (s) => s.stats.made.ovo },
     { text: 'Libere o tomate', target: 1, reward: 400, value: (s) => +s.crops.tomate },
     { text: 'Compre o caminhão', target: 1, reward: 600, value: (s) => s.up.caminhao },
     { text: 'Descubra 4 sementes novas', target: 4, reward: 1000, value: (s) => discovered(s) },
     { text: 'Colha 30 tomates', target: 30, reward: 1500, value: (s) => s.stats.harvested.tomate },
+    { pen: true, text: 'Abra o curral', target: 1, reward: 2000, value: (s) => +s.pens.vaca.open },
     { text: 'Libere o café', target: 1, reward: 2500, value: (s) => +s.crops.cafe },
     { text: 'Cruze duas sementes', target: 1, reward: 4000, value: (s) => +CROPS.some((c) => s.seeds[c.id].have.some((v) => v.includes('+'))) },
     { text: 'Tenha 12 canteiros', target: 12, reward: 5000, value: (s) => s.plots.length },
+    { pen: true, text: 'Recolha 20 caixas de leite', target: 20, reward: 8000, value: (s) => s.stats.made.leite },
+    { pen: true, text: 'Abra o chiqueiro', target: 1, reward: 12000, value: (s) => +s.pens.porco.open },
     { text: 'Colha 40 cafés', target: 40, reward: 15000, value: (s) => s.stats.harvested.cafe },
     { text: 'Libere a abóbora', target: 1, reward: 20000, value: (s) => +s.crops.abobora },
     { text: 'Colha 40 abóboras', target: 40, reward: 90000, value: (s) => s.stats.harvested.abobora },
@@ -159,6 +186,9 @@
   ];
 
   const emptyPlot = () => ({ crop: null, variety: '', plantedAt: 0, readyAt: 0, watered: false, plan: null, terrain: '' });
+
+  // load: caixas que a rodada vai render. worth: valor relativo do que comeram, que passa para o produto.
+  const newPen = (id) => ({ open: false, n: ANIMAL[id].start, load: 0, worth: 1, fedAt: 0, readyAt: 0, petted: false });
 
   const newSeeds = () => ({ learn: Object.fromEntries(WEATHERS.map((w) => [w.id, 0])), have: [], born: {}, use: '' });
 
@@ -172,15 +202,16 @@
       coins: 0,
       plots: Array.from({ length: START_PLOTS }, emptyPlot),
       crops: Object.fromEntries(CROPS.map((c) => [c.id, c.unlock === 0])),
-      barn: zeroCounts(),
-      worth: zeroCounts(), // soma do valor relativo das caixas de cada planta
+      barn: zeroCounts(GOODS),
+      worth: zeroCounts(GOODS), // soma do valor relativo das caixas de cada tipo
+      pens: Object.fromEntries(ANIMALS.map((a) => [a.id, newPen(a.id)])),
       seeds: Object.fromEntries(CROPS.map((c) => [c.id, newSeeds()])),
-      demand: Object.fromEntries(CROPS.map((c) => [c.id, { v: 1, at: now }])),
+      demand: Object.fromEntries(GOODS.map((c) => [c.id, { v: 1, at: now }])),
       up: Object.fromEntries(UPGRADES.map((u) => [u.id, 0])),
       helpers: [], // { id, task, freeAt }
       turned: 0, // viradas de estação já resolvidas
       goal: 0,
-      stats: { harvested: zeroCounts(), sold: 0, earned: 0, watered: 0 },
+      stats: { harvested: zeroCounts(), made: zeroCounts(PRODUCTS), sold: 0, earned: 0, watered: 0 },
       orders: { day: -1, list: [], total: 0 },
       season: { n: 0, harvest: 0, orders: 0, seeds: 0, target: 0, seedTarget: 0 },
       trophies: [], // { n, done }: estação e metas cumpridas
@@ -212,9 +243,10 @@
 
   const traits = (variety) => (variety ? variety.split('+') : []);
 
-  // p precisa de crop, variety e terrain.
+  // p é um canteiro (crop, variety e terrain) ou uma criação ({ animal }).
   function growthRate(s, p, spell) {
     const w = weatherOf(s, spell);
+    if (p.animal) return w.id === ANIMAL[p.animal].likes ? HAPPY : w.id === ANIMAL[p.animal].hates ? SAD : 1;
     const base = traits(p.variety).includes(w.id) ? w.learned : w.rate;
     return base * (seasonOf(spell).id === CROP[p.crop].season ? SEASON_BOOST : 1) * (p.terrain === 'lago' ? 1.25 : 1);
   }
@@ -330,15 +362,15 @@
   const trophyBonus = (s) => s.trophies.reduce((sum, t) => sum + (trophyOf(t)?.bonus || 0), 0);
   const quality = (s) => (1 + 0.15 * s.up.selecao) * (1 + trophyBonus(s));
   const truckRate = (s) => (s.up.caminhao ? 0.4 + 0.1 * s.up.caminhao : 0);
-  const truckPrice = (s, id, worth = 1) => Math.round(CROP[id].price * quality(s) * truckRate(s) * worth);
+  const truckPrice = (s, id, worth = 1) => Math.round(GOOD[id].price * quality(s) * truckRate(s) * worth);
   const upgradeCost = (s, id) => Math.round(UPGRADE[id].base * UPGRADE[id].factor ** s.up[id]);
   const plotCost = (s) => Math.round(30 * 1.7 ** (s.plots.length - START_PLOTS));
   const isRipe = (p, now) => !!p.crop && now >= p.readyAt;
   const nextCrop = (s) => CROPS.find((c) => !s.crops[c.id]) || null;
 
   // ---- feira ----
-  const wave = (id, now) => 1 + WAVE_SIZE * Math.sin((now / CROP[id].wave) * 2 * Math.PI);
-  const rising = (id, now) => Math.cos((now / CROP[id].wave) * 2 * Math.PI) > 0;
+  const wave = (id, now) => 1 + WAVE_SIZE * Math.sin((now / GOOD[id].wave) * 2 * Math.PI);
+  const rising = (id, now) => Math.cos((now / GOOD[id].wave) * 2 * Math.PI) > 0;
 
   function demandAt(s, id, now) {
     const d = s.demand[id];
@@ -347,11 +379,11 @@
 
   // Caixas de sementes especiais valem mais; a venda usa a média das guardadas.
   const crateWorth = (s, id) => (s.barn[id] ? s.worth[id] / s.barn[id] : 1);
-  const unitPrice = (s, id, now) => crateWorth(s, id) * CROP[id].price * quality(s) * wave(id, now) * demandAt(s, id, now);
+  const unitPrice = (s, id, now) => crateWorth(s, id) * GOOD[id].price * quality(s) * wave(id, now) * demandAt(s, id, now);
 
   // Quanto rende vender n caixas agora, já com o preço caindo a cada caixa.
   function quote(s, id, n, now) {
-    const base = crateWorth(s, id) * CROP[id].price * quality(s) * wave(id, now);
+    const base = crateWorth(s, id) * GOOD[id].price * quality(s) * wave(id, now);
     let demand = demandAt(s, id, now);
     let sum = 0;
     for (let i = 0; i < n; i++) {
@@ -366,12 +398,17 @@
     s.stats.earned += coins;
   }
 
+  // Tira caixas do celeiro sem mudar o valor médio das que ficam.
+  function takeOut(s, id, n) {
+    s.worth[id] = n === s.barn[id] ? 0 : s.worth[id] - crateWorth(s, id) * n;
+    s.barn[id] -= n;
+  }
+
   function sell(s, id, n, now) {
     const count = Math.min(n, s.barn[id]);
     if (count <= 0) return 0;
     const q = quote(s, id, count, now);
-    s.worth[id] = count === s.barn[id] ? 0 : s.worth[id] - crateWorth(s, id) * count;
-    s.barn[id] -= count;
+    takeOut(s, id, count);
     s.demand[id] = { v: q.demand, at: now };
     s.stats.sold += count;
     earn(s, q.coins);
@@ -391,21 +428,26 @@
 
   const canStore = (s) => stored(s) < capacity(s);
 
-  // Guarda no celeiro ou, se ele encheu, despacha no caminhão.
-  function gather(s, plot, now) {
-    const { crop: id, terrain } = plot;
-    const worth = varietyWorth(plot.variety) * (terrain === 'forte' ? 1.2 : 1);
-    let coins = 0;
+  // Guarda uma caixa no celeiro ou, se ele encheu, despacha no caminhão.
+  // Devolve as moedas do caminhão, ou null se não coube em lugar nenhum.
+  function putAway(s, id, worth) {
     if (canStore(s)) {
       s.barn[id] += 1;
       s.worth[id] += worth;
-    } else if (s.up.caminhao) {
-      coins = truckPrice(s, id, worth);
-      s.stats.sold += 1;
-      earn(s, coins);
-    } else {
-      return null;
+      return 0;
     }
+    if (!s.up.caminhao) return null;
+    const coins = truckPrice(s, id, worth);
+    s.stats.sold += 1;
+    earn(s, coins);
+    return coins;
+  }
+
+  function gather(s, plot, now) {
+    const { crop: id, terrain } = plot;
+    const worth = varietyWorth(plot.variety) * (terrain === 'forte' ? 1.2 : 1);
+    const coins = putAway(s, id, worth);
+    if (coins === null) return null;
     s.stats.harvested[id] += 1;
     // Planta da estação conta em dobro para a meta.
     s.season.harvest += SEASONS[s.season.n % SEASONS.length].id === CROP[id].season ? 2 : 1;
@@ -459,6 +501,80 @@
       return { ok: true, did: 'plan', id: seed };
     }
     return water(s, i, now);
+  }
+
+  // ---- criações ----
+  const isReady = (pen, now) => pen.load > 0 && now >= pen.readyAt;
+  const animalCost = (s, id) => Math.round(ANIMAL[id].base * ANIMAL[id].factor ** (s.pens[id].n - ANIMAL[id].start));
+  const mealSize = (s, id) => s.pens[id].n * ANIMAL[id].eats;
+  // Quantos animais dá para alimentar agora. Sozinha, a fazenda não mexe no que é dos
+  // pedidos; com all, quando o jogador manda alimentar, vale tudo o que está no celeiro.
+  const mealsFor = (s, id, all) => {
+    const { feed: food, eats } = ANIMAL[id];
+    return Math.min(s.pens[id].n, Math.floor((s.barn[food] - (all ? 0 : reserved(s, food))) / eats));
+  };
+
+  function feed(s, id, now, all) {
+    const pen = s.pens[id];
+    const { feed: food, eats, time } = ANIMAL[id];
+    const load = mealsFor(s, id, all);
+    if (!pen.open || pen.load || load <= 0) return false;
+    const worth = crateWorth(s, food);
+    takeOut(s, food, load * eats);
+    Object.assign(pen, { load, worth, fedAt: now, petted: false, readyAt: finishAt(s, { animal: id }, now, time) });
+    return true;
+  }
+
+  // Recolhe o que couber. O que não couber espera com os animais, sem se perder.
+  function collect(s, id, now) {
+    const pen = s.pens[id];
+    if (!isReady(pen, now)) return null;
+    const got = { id: ANIMAL[id].gives, n: 0, trucked: 0, coins: 0 };
+    while (pen.load) {
+      const stays = canStore(s);
+      const coins = putAway(s, got.id, pen.worth);
+      if (coins === null) break;
+      pen.load -= 1;
+      got.n += 1;
+      got.trucked += stays ? 0 : 1;
+      got.coins += coins;
+    }
+    s.stats.made[got.id] += got.n;
+    return got.n ? got : null;
+  }
+
+  function pet(s, id, now) {
+    const pen = s.pens[id];
+    if (!pen.load || pen.petted || isReady(pen, now)) return false;
+    const work = workBetween(s, { animal: id }, now, pen.readyAt);
+    pen.petted = true;
+    pen.readyAt = finishAt(s, { animal: id }, now, work * (1 - PET_CUT));
+    return true;
+  }
+
+  // Um toque na criação: recolhe e já alimenta de novo, alimenta quem tem fome ou faz carinho.
+  function tend(s, id, now) {
+    const pen = s.pens[id];
+    if (!pen || !pen.open) return { ok: false, why: 'closed' };
+    if (isReady(pen, now)) {
+      const got = collect(s, id, now);
+      return got ? { ok: true, did: 'collect', ...got, fed: feed(s, id, now) } : { ok: false, why: 'barn' };
+    }
+    if (!pen.load) return feed(s, id, now, true) ? { ok: true, did: 'feed' } : { ok: false, why: 'food' };
+    return pet(s, id, now) ? { ok: true, did: 'pet' } : { ok: false, why: 'wait' };
+  }
+
+  function openPen(s, id) {
+    if (s.pens[id].open || !pay(s, ANIMAL[id].open)) return false;
+    s.pens[id].open = true;
+    return true;
+  }
+
+  function buyAnimal(s, id) {
+    const pen = s.pens[id];
+    if (!pen.open || pen.n >= ANIMAL[id].max || !pay(s, animalCost(s, id))) return false;
+    pen.n += 1;
+    return true;
   }
 
   // ---- compras ----
@@ -575,6 +691,14 @@
     s.orders.day = day;
     s.orders.list = [0, 1, 2].map((k) => {
       if (!bag.length) bag = [...known];
+      // O pedido do meio é de um produto dos animais, se já houver criação aberta.
+      const pens = ANIMALS.filter((a) => k === 1 && s.pens[a.id].open);
+      if (pens.length) {
+        const kind = pens[roll(k) % pens.length];
+        const [who] = people.splice(roll(k + 3) % people.length, 1);
+        const n = Math.max(2, Math.min(Math.floor(capacity(s) / 4), s.pens[kind.id].n * (1 + (roll(k + 6) % 3))));
+        return { who: who.id, crop: kind.gives, n, coins: Math.round(GOOD[kind.gives].price * quality(s) * n * ORDER_PAY), lesson: '', done: false };
+      }
       const [crop] = bag.splice(roll(k) % bag.length, 1);
       const [who] = people.splice(roll(k + 3) % people.length, 1);
       const size = crop.learn * (0.4 + (roll(k + 6) % 51) / 100) * (1 + (s.plots.length - START_PLOTS) / 20);
@@ -588,14 +712,15 @@
   const lessonPoints = (id) => Math.ceil(CROP[id].learn / 4);
   // Caixas prometidas: a feira da equipe e a venda geral não mexem nelas.
   const reserved = (s, id) => Math.min(s.barn[id], s.orders.list.reduce((sum, o) => sum + (o.crop === id && !o.done ? o.n : 0), 0));
+  // A venda geral e a equipe também deixam uma refeição para cada criação aberta.
+  const kept = (s, id) => Math.min(s.barn[id], reserved(s, id) + ANIMALS.reduce((sum, a) => sum + (a.feed === id && s.pens[a.id].open ? mealSize(s, a.id) : 0), 0));
   const canDeliver = (s, i) => !!s.orders.list[i] && !s.orders.list[i].done && s.barn[s.orders.list[i].crop] >= s.orders.list[i].n;
 
   function deliver(s, i, now) {
     if (!canDeliver(s, i)) return null;
     const order = s.orders.list[i];
     const { crop: id, n, coins, lesson } = order;
-    s.worth[id] = n === s.barn[id] ? 0 : s.worth[id] - crateWorth(s, id) * n;
-    s.barn[id] -= n;
+    takeOut(s, id, n);
     order.done = true;
     s.orders.total += 1;
     s.season.orders += 1;
@@ -679,14 +804,27 @@
   // Vender a planta que rende mais agora.
   function stallJob(s, free) {
     let best = null;
-    for (const { id } of CROPS) {
-      const value = Math.min(STALL_CRATES, s.barn[id] - reserved(s, id)) * unitPrice(s, id, free);
+    for (const { id } of GOODS) {
+      const value = Math.min(STALL_CRATES, s.barn[id] - kept(s, id)) * unitPrice(s, id, free);
       if (value > 0 && (!best || value > best.value)) best = { id, value, at: free };
     }
     return best;
   }
 
-  const JOBS = { lavoura: fieldJob, rega: waterJob, feira: stallJob };
+  // Recolher e alimentar. Só começa uma rodada com comida para todos.
+  function penJob(s, free) {
+    const room = canStore(s) || s.up.caminhao > 0;
+    let best = null;
+    for (const { id } of ANIMALS) {
+      const pen = s.pens[id];
+      if (!pen.open || (pen.load ? !room : mealsFor(s, id) < pen.n)) continue;
+      const at = pen.load ? Math.max(free, pen.readyAt) : free;
+      if (!best || at < best.at) best = { pen: id, at };
+    }
+    return best;
+  }
+
+  const JOBS = { lavoura: fieldJob, rega: waterJob, feira: stallJob, bichos: penJob };
 
   function nextJob(s) {
     let best = null;
@@ -703,7 +841,18 @@
     const { helper, at } = job;
     helper.freeAt = at + HELPER_MS / helperSpeed(s, helper, at);
     if (helper.task === 'feira') {
-      report.stallCoins += sell(s, job.id, Math.min(STALL_CRATES, s.barn[job.id] - reserved(s, job.id)), at);
+      report.stallCoins += sell(s, job.id, Math.min(STALL_CRATES, s.barn[job.id] - kept(s, job.id)), at);
+      return;
+    }
+    if (helper.task === 'bichos') {
+      const got = collect(s, job.pen, at);
+      if (got) {
+        report.made[got.id] += got.n;
+        report.trucked += got.trucked;
+        report.truckCoins += got.coins;
+      }
+      if (mealsFor(s, job.pen) === s.pens[job.pen].n) feed(s, job.pen, at);
+      report.pens.push({ pen: job.pen, helper: helper.id });
       return;
     }
     report.jobs.push({ index: job.index, helper: helper.id });
@@ -728,7 +877,7 @@
   // Leva a fazenda até `now`. Os ajudantes trabalham evento por evento, então
   // o resultado é o mesmo com o jogo aberto ou fechado.
   function advance(s, now) {
-    const report = { ms: Math.max(0, now - s.time), harvested: zeroCounts(), trucked: 0, truckCoins: 0, stallCoins: 0, seedCost: 0, jobs: [], born: [], turns: [], trophies: [], weather: null };
+    const report = { ms: Math.max(0, now - s.time), harvested: zeroCounts(), made: zeroCounts(PRODUCTS), pens: [], trucked: 0, truckCoins: 0, stallCoins: 0, seedCost: 0, jobs: [], born: [], turns: [], trophies: [], weather: null };
     if (now <= s.time) return report;
     report.weather = weatherTally(s, s.time, now);
     const limit = Math.min(now, s.time + OFFLINE_CAP);
@@ -774,11 +923,9 @@
     s.time = saved + shift;
     s.epoch = Math.min(when(raw.epoch), s.time);
     s.coins = Math.floor(num(raw.coins, 0));
-    s.goal = Math.floor(num(raw.goal, 0, 0, GOALS.length));
+    s.goal = loadGoal(raw);
     for (const { id, unlock } of CROPS) {
       s.crops[id] = unlock === 0 || raw.crops?.[id] === true;
-      s.barn[id] = Math.floor(num(raw.barn?.[id], 0));
-      s.worth[id] = s.barn[id] ? num(raw.worth?.[id], s.barn[id], s.barn[id], s.barn[id] * 3) : 0;
       const book = raw.seeds?.[id];
       const { learn } = CROP[id];
       for (const w of WEATHERS) s.seeds[id].learn[w.id] = Math.floor(num(book?.learn?.[w.id], 0, 0, learn));
@@ -794,7 +941,24 @@
       }
       if (s.seeds[id].have.includes(book?.use)) s.seeds[id].use = book.use;
       s.stats.harvested[id] = Math.floor(num(raw.stats?.harvested?.[id], 0));
+    }
+    for (const { id } of GOODS) {
+      s.barn[id] = Math.floor(num(raw.barn?.[id], 0));
+      s.worth[id] = s.barn[id] ? num(raw.worth?.[id], s.barn[id], s.barn[id], s.barn[id] * 3) : 0;
       s.demand[id] = { v: num(raw.demand?.[id]?.v, 1, DEMAND_MIN, 1), at: when(raw.demand?.[id]?.at) };
+    }
+    for (const { id, start, max, gives, time } of ANIMALS) {
+      const p = raw.pens?.[id];
+      const pen = s.pens[id];
+      s.stats.made[gives] = Math.floor(num(raw.stats?.made?.[gives], 0));
+      if (p?.open !== true) continue;
+      pen.open = true;
+      pen.n = Math.floor(num(p.n, start, start, max));
+      pen.load = Math.floor(num(p.load, 0, 0, pen.n));
+      pen.worth = num(p.worth, 1, 1, 3);
+      pen.petted = p.petted === true;
+      pen.fedAt = Math.min(when(p.fedAt), s.time);
+      pen.readyAt = Math.min(when(p.readyAt), pen.fedAt + time / 0.5);
     }
     for (const { id, max } of UPGRADES) s.up[id] = Math.floor(num(raw.up?.[id], 0, 0, max));
     for (const key of ['sold', 'earned', 'watered']) s.stats[key] = Math.floor(num(raw.stats?.[key], 0));
@@ -829,6 +993,15 @@
     return s;
   }
 
+  // Saves de antes dos animais não contavam os objetivos deles: acha o mesmo ponto na lista nova.
+  function loadGoal(raw) {
+    const goal = Math.floor(num(raw.goal, 0, 0, GOALS.length));
+    if (raw.pens) return goal;
+    let i = 0;
+    for (let old = 0; i < GOALS.length && old < goal; i++) if (!GOALS[i].pen) old += 1;
+    return i;
+  }
+
   // Saves de antes das metas começam a estação atual do zero, com pedidos novos.
   function loadGoals(s, raw, seasons) {
     const whole = (x, max) => Math.floor(num(x, 0, 0, max));
@@ -849,13 +1022,13 @@
       };
     }
     const list = raw.orders?.list;
-    const valid = (o) => o && Object.hasOwn(NEIGHBOR, o.who) && Object.hasOwn(CROP, o.crop) && s.crops[o.crop] && num(o.n, 0) >= 1 && num(o.coins, -1) >= 0;
+    const valid = (o) => o && Object.hasOwn(NEIGHBOR, o.who) && (Object.hasOwn(CROP, o.crop) ? s.crops[o.crop] : ANIMALS.some((a) => a.gives === o.crop && s.pens[a.id].open)) && num(o.n, 0) >= 1 && num(o.coins, -1) >= 0;
     s.orders = { day: -1, list: [], total: whole(raw.orders?.total) };
     if (Array.isArray(list) && list.length === 3 && list.every(valid)) {
       s.orders.day = Math.floor(num(raw.orders.day, -1, -1));
       s.orders.list = list.map((o) => ({
         who: o.who, crop: o.crop, n: Math.floor(o.n), coins: Math.floor(o.coins),
-        lesson: Object.hasOwn(WEATHER, o.lesson) ? o.lesson : '', done: o.done === true,
+        lesson: Object.hasOwn(WEATHER, o.lesson) && Object.hasOwn(CROP, o.crop) ? o.lesson : '', done: o.done === true,
       }));
     }
     renewOrders(s, s.time);
@@ -864,7 +1037,7 @@
   const save = (s) => JSON.stringify(s);
 
   const api = {
-    CROPS, CROP, SEASONS, WEATHERS, WEATHER, CROSS_NAMES, SPELL, SEASON, TURNS, TERRAINS, TURN_WINDOW, TASKS, TEAM, MEMBER, STALL_CRATES, SEASON_BOOST, UPGRADES, UPGRADE, GOALS, MAX_PLOTS, START_PLOTS, HELPER_MS, OFFLINE_CAP, WAVE_SIZE, DEMAND_MIN,
+    CROPS, CROP, ANIMALS, ANIMAL, PRODUCTS, GOODS, GOOD, SEASONS, WEATHERS, WEATHER, CROSS_NAMES, SPELL, SEASON, TURNS, TERRAINS, TURN_WINDOW, TASKS, TEAM, MEMBER, STALL_CRATES, SEASON_BOOST, UPGRADES, UPGRADE, GOALS, MAX_PLOTS, START_PLOTS, HELPER_MS, OFFLINE_CAP, WAVE_SIZE, DEMAND_MIN,
     newGame, load, save, advance, touch, plant, harvest, water, sell, quote, unitPrice, demandAt, rising,
     capacity, stored, growMs, quality, truckRate, truckPrice, upgradeCost, plotCost, isRipe, nextCrop,
     spellAt, spellStart, seasonOf, weatherOf, traits, timeToGrow, varietyKey, varietyName, varietyWorth, crossCost, discovered, allVarieties, chooseSeed, cross,
@@ -872,6 +1045,7 @@
     buyPlot, buyCrop, buyUpgrade, goalStatus, claimGoal,
     NEIGHBORS, NEIGHBOR, TROPHIES, TROPHY_STARS, NAME_MAX, ordersUntil, reserved, canDeliver, deliver, lessonPoints, seasonGoals, trophyOf, trophyBonus,
     seedName, nameSeed,
+    isReady, animalCost, mealSize, mealsFor, tend, feed, collect, pet, openPen, buyAnimal, kept,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Regras = api;
