@@ -26,7 +26,14 @@
   const indiceEm = (x, y) => { const { u, v } = naGrade(x, y); const c = Math.floor(u); const r = Math.floor(v); return CELULAS.findIndex(([a, b]) => a === c && b === r); };
 
   const LUGAR = {
-    casa: { x: -172, y: -292 }, celeiro: { x: 178, y: -296 }, barraca: { x: 352, y: -160 }, poco: { x: 4, y: -238 }, galinheiro: { x: -408, y: 118 }, lago: { x: -470, y: -104, rx: 122, ry: 80 }, pasto: { x: 482, y: 70, lances: 5 },
+    casa: { x: -172, y: -292 }, celeiro: { x: 178, y: -296 }, barraca: { x: 352, y: -160 }, poco: { x: 4, y: -238 }, galinheiro: { x: -408, y: 118 }, lago: { x: -470, y: -104, rx: 122, ry: 80 }, pasto: { x: 482, y: 70, lances: 5 }, chiqueiro: { x: -468, y: 214, lances: 3 },
+  };
+  // Onde fica cada criação. rx e ry: por onde os animais andam. porta: onde a pessoa trabalha.
+  // desvio: ponto fora do campo por onde se chega até lá sem pisar nas plantas.
+  const CRIACAO = {
+    galinha: { x: -386, y: 148, rx: 58, ry: 17, porta: { x: -322, y: 128 }, desvio: { x: -318, y: -4 }, cocho: [-330, 154], produto: [-362, 132], balao: [-408, 34], cores: ['#fff8ee', '#d9793a', '#fff8ee', '#8a5a3a', '#f0c070', '#fff8ee'] },
+    vaca: { x: 482, y: 70, rx: 106, ry: 53, porta: { x: 352, y: 36 }, desvio: { x: 316, y: -4 }, cocho: [398, 58], produto: [382, 84], balao: [482, -2] },
+    porco: { x: -468, y: 214, rx: 58, ry: 29, porta: { x: -372, y: 196 }, desvio: { x: -318, y: -4 }, cocho: [-428, 206], produto: [-470, 242], balao: [-468, 156] },
   };
   const PORTA = { casa: { x: -222, y: -258 }, celeiro: { x: 226, y: -262 }, balcao: { x: 316, y: -138 } };
   const ENTRADA = { x: 0, y: -160 };
@@ -78,6 +85,10 @@
     // pasto gasto e chão do galinheiro
     const p = LUGAR.pasto; for (let i = 0; i < 9; i++) D.bola(c, p.x + (rnd() - 0.5) * 170, p.y + (rnd() - 0.5) * 66, 12 + rnd() * 20, 'rgba(205,170,95,.3)', 6 + rnd() * 8);
     D.terreiro(c, [[-470, 150], [-405, 118], [-330, 152], [-395, 190]], BARRO, estacao, rnd, 8);
+    // lama do chiqueiro
+    const q = LUGAR.chiqueiro;
+    D.terreiro(c, [[q.x - 74, q.y], [q.x, q.y - 36], [q.x + 74, q.y], [q.x, q.y + 36]], ['#8a5638', '#5e3424', '#a87048'], estacao, rnd, 6);
+    for (const [dx, dy, r] of [[-26, 6, 20], [22, -8, 15], [14, 16, 12]]) { D.bola(c, q.x + dx, q.y + dy, r, '#4e2a22', r * 0.46); D.bola(c, q.x + dx - 1, q.y + dy + 1, r * 0.86, '#6e4432', r * 0.36); D.bola(c, q.x + dx - r * 0.3, q.y + dy - 1, r * 0.3, '#b98a78', r * 0.09); }
   }
 
   function ponte(c) {
@@ -134,7 +145,7 @@
     for (const [i, x, y] of [[1, -252, -112], [2, -300, -88], [3, -348, -64], [1, 232, -92], [2, 286, -66], [3, 340, -40]]) add(D.girassois(i), x, y, { some: 'flor' });
     for (const [i, x, y] of [[0, -262, -222], [1, -134, -214], [2, -206, -186], [0, 402, -196]]) add(D.jardim(i), x, y, { some: 'flor' });
     for (const [i, x, y] of [[0, -240, 36], [1, -356, 226], [1, 126, 196], [0, 300, 156], [1, -30, 190], [0, 236, -318], [1, -330, -330]]) add(D.cogumelos(i), x, y);
-    add(D.ovelha(), 392, 74); add(D.ovelha(), 578, 70); add(D.ovelha(), 484, 122); add(D.porco(), -470, 196); add(D.porco(), -430, 214); add(D.gato('#6d6d98'), -246, 100); add(D.gato('#ff9a3c'), 250, -196);
+    add(D.ovelha(), 392, 74); add(D.ovelha(), 578, 70); add(D.ovelha(), 484, 122); add(D.gato('#6d6d98'), -246, 100); add(D.gato('#ff9a3c'), 250, -196);
     const nome = lerEstado().fazendeiro?.fazenda;
     if (nome) add(D.placa(nome, 0), -76, -190);
     // cerca do campo, com passagem no meio
@@ -143,15 +154,17 @@
     // pasto
     const p = LUGAR.pasto; const l = p.lances;
     reta(p.x - l * 30, p.y, l, -1); reta(p.x, p.y - l * 15, l, 1); reta(p.x - l * 30, p.y, l, 1); reta(p.x, p.y + l * 15, l, -1);
-    reta(-500, 118, 3, -1); reta(-500, 118, 3, 1);
+    reta(-500, 118, 3, -1); reta(-500, 118, 2, 1);
+    const q = LUGAR.chiqueiro; const m = q.lances;
+    reta(q.x - m * 30, q.y, m, -1); reta(q.x, q.y - m * 15, m, 1); reta(q.x - m * 30, q.y, m, 1); reta(q.x, q.y + m * 15, m, -1);
     // pedras e plantas em volta do lago
     const a = LUGAR.lago;
     for (let i = 0; i < 20; i++) { const g = (i / 20) * 6.283 + rnd() * 0.2; const x = a.x + Math.cos(g) * a.rx * 1.1; const y = a.y + Math.sin(g) * a.ry * 1.13; if (i % 5 === 2) add(D.moita(i % 3, estacao, true), x, y); else add(D.pedra(i % 6, 0.8 + (i % 3) * 0.32), x, y); }
     // árvores perto das casas e pomar
-    for (const [t, n, x, y] of [['ipe', 1, -318, -262], ['comum', 2, -285, -372], ['comum', 1, -46, -398], ['ipe', 3, 92, -408], ['comum', 3, 366, -300], ['fruta', 1, -345, 236], ['fruta', 2, -238, 214], ['fruta', 3, -158, 262], ['ipe', 2, 252, 236], ['comum', 2, 402, 208], ['comum', 1, 500, -180], ['ipe', 1, 612, -118], ['fruta', 1, 540, 226]]) add(D.arvore(t, n, estacao), x, y, { mole: 0.012 });
+    for (const [t, n, x, y] of [['ipe', 1, -318, -262], ['comum', 2, -285, -372], ['comum', 1, -46, -398], ['ipe', 3, 92, -408], ['comum', 3, 366, -300], ['fruta', 1, -585, 78], ['fruta', 2, -238, 214], ['fruta', 3, -158, 262], ['ipe', 2, 252, 236], ['comum', 2, 402, 208], ['comum', 1, 500, -180], ['ipe', 1, 612, -118], ['fruta', 1, 540, 226]]) add(D.arvore(t, n, estacao), x, y, { mole: 0.012 });
     for (let i = 0; i < 9; i++) add(D.moita(i % 4, estacao, i % 2 === 0), [-346, -92, -330, 268, -324, -60, 160, 400, 440][i], [-250, -302, -20, -160, 78, 226, 232, -262, -52][i]);
     // canteiros de flores e pedras soltas, longe do campo e das construções
-    const livre = (x, y) => { const { u, v } = naGrade(x, y); return !(u > -0.4 && v > -0.4 && u < 5.5 && v < 5.5) && Math.abs(y - leito(x)) > 56 && Math.hypot((x - a.x) / 160, (y - a.y) / 112) > 1 && !(y < -120 && y > -380 && x > -390 && x < 440) && !(x > 330 && x < 634 && y > -8 && y < 148) && !(Math.abs(x + 600) < 60 && Math.abs(y - 220) < 50) && !(Math.abs(x - 60) < 46 && y > 150); };
+    const livre = (x, y) => { const { u, v } = naGrade(x, y); return !(u > -0.4 && v > -0.4 && u < 5.5 && v < 5.5) && Math.abs(y - leito(x)) > 56 && Math.hypot((x - a.x) / 160, (y - a.y) / 112) > 1 && !(y < -120 && y > -380 && x > -390 && x < 440) && !(x > 330 && x < 634 && y > -8 && y < 148) && !(Math.abs(x - q.x) < 106 && Math.abs(y - q.y) < 62) && !(Math.abs(x + 600) < 60 && Math.abs(y - 220) < 50) && !(Math.abs(x - 60) < 46 && y > 150); };
     for (let i = 0; i < 120; i++) { const x = (rnd() - 0.5) * 1500; const y = -400 + rnd() * 960; if (livre(x, y)) add(i % 6 ? D.flores(i % 4) : D.pedra(i % 6, 0.7), x, y, i % 6 ? { some: 'flor' } : {}); }
     // mata fechada em volta
     for (let i = 0; i < 270; i++) {
@@ -191,10 +204,15 @@
 
   // Caminho pelos vãos entre os canteiros, nunca por cima das plantas.
   function noCampo(x, y) { const { u, v } = naGrade(x, y); return u > -0.05 && v > -0.05 && u < LADO + 0.05 && v < LADO + 0.05; }
+  // Quem está em uma criação sai pelo desvio, sem cortar caminho pelas plantas.
+  function volta(ator) {
+    if (ator.y < 0 || Math.abs(ator.x) < 310) return [];
+    return [ator.x < 0 ? CRIACAO.galinha.desvio : CRIACAO.vaca.desvio];
+  }
   function rotaAte(ator, u, v) {
     const pontos = [];
     let aqui = naGrade(ator.x, ator.y);
-    if (!noCampo(ator.x, ator.y)) { pontos.push(ENTRADA, quina(0, 0)); aqui = { u: 0, v: 0 }; }
+    if (!noCampo(ator.x, ator.y)) { pontos.push(...volta(ator), ENTRADA, quina(0, 0)); aqui = { u: 0, v: 0 }; }
     const uv = Math.round(aqui.v); // vão em que a pessoa está
     const cu = Math.round(u);
     if (Math.abs(aqui.v - v) > 0.05) pontos.push(quina(aqui.u, uv), quina(cu, uv), quina(cu, v));
@@ -203,7 +221,7 @@
   }
   function rotaPorta(ator, porta) {
     const pontos = [];
-    if (noCampo(ator.x, ator.y)) { const g = naGrade(ator.x, ator.y); pontos.push(quina(0, Math.round(g.v)), quina(0, 0), ENTRADA); }
+    if (noCampo(ator.x, ator.y)) { const g = naGrade(ator.x, ator.y); pontos.push(quina(0, Math.round(g.v)), quina(0, 0), ENTRADA); } else if (volta(ator).length) pontos.push(...volta(ator), ENTRADA);
     pontos.push(porta);
     return pontos;
   }
@@ -212,12 +230,21 @@
     ator.rota = rotaAte(ator, c + 0.42, r + 1);
     ator.fazer = { ms: tarefa === 'olhar' ? 1500 : 900, pose: { water: 'regar', olhar: '' }[tarefa] ?? 'colher', mao: { harvest: 'cesta', water: 'regador', plant: 'enxada', plan: 'enxada' }[tarefa] || '', vira: 1, tarefa };
   }
+  function irACriacao(ator, id, tarefa) {
+    const { porta, desvio } = CRIACAO[id];
+    const perto = volta(ator)[0] === desvio;
+    ator.rota = perto ? [porta] : [...rotaPorta(ator, ENTRADA), desvio, porta];
+    ator.fazer = { ms: 1100, pose: 'colher', mao: tarefa === 'collect' ? 'cesta' : '', vira: id === 'vaca' ? 1 : -1, tarefa: tarefa === 'collect' ? 'harvest' : tarefa };
+  }
   function irAPorta(ator, nome, fazer) { ator.rota = rotaPorta(ator, PORTA[nome]); ator.fazer = { ms: 700, lado: 'costas', ...fazer }; }
+
+  // Um ponto qualquer dentro do losango da criação.
+  function pontoNa(id) { const { x, y, rx, ry } = CRIACAO[id]; const a = Math.random() - 0.5; const b = Math.random() - 0.5; return { x: x + (a - b) * rx, y: y + (a + b) * ry }; }
 
   function passear(ator, agora) {
     if (ator.tipo === 'pato') { const g = Math.random() * 6.28; ator.rota = [{ x: LUGAR.lago.x + Math.cos(g) * LUGAR.lago.rx * 0.68, y: LUGAR.lago.y + Math.sin(g) * LUGAR.lago.ry * 0.62 }]; ator.fazer = { ms: 2000 + Math.random() * 5000 }; return; }
-    if (ator.tipo === 'vaca') { const a = Math.random() - 0.5; const b = Math.random() - 0.5; const l = LUGAR.pasto.lances * 30 * 0.72; ator.rota = [{ x: LUGAR.pasto.x + (a - b) * l, y: LUGAR.pasto.y + ((a + b) * l) / 2 }]; ator.fazer = { ms: 4000 + Math.random() * 7000, pose: Math.random() < 0.75 ? 'pastar' : '' }; return; }
-    if (ator.tipo === 'galinha') { ator.rota = [{ x: -398 + (Math.random() - 0.5) * 120, y: 158 + (Math.random() - 0.5) * 40 }]; ator.fazer = { ms: 900 + Math.random() * 3000, pose: Math.random() < 0.75 ? 'bicar' : '' }; return; }
+    if (ator.tipo === 'vaca' || ator.tipo === 'porco') { ator.rota = [pontoNa(ator.tipo)]; ator.fazer = { ms: 4000 + Math.random() * 7000, pose: ator.tipo === 'vaca' && Math.random() < 0.75 ? 'pastar' : '' }; return; }
+    if (ator.tipo === 'galinha') { ator.rota = [pontoNa('galinha')]; ator.fazer = { ms: 900 + Math.random() * 3000, pose: Math.random() < 0.75 ? 'bicar' : '' }; return; }
     // cachorro: acompanha o dono e senta quando ele para
     if (Math.hypot(dono.x - ator.x, dono.y - ator.y) > 58) {
       const g = naGrade(dono.x, dono.y);
@@ -228,7 +255,7 @@
 
   function escolher(ator, agora) {
     if (ator.tipo !== 'pessoa') return passear(ator, agora);
-    if (ator.fila.length) { const { i, tarefa } = ator.fila.shift(); return irAoCanteiro(ator, i, tarefa); }
+    if (ator.fila.length) { const { i, bicho, tarefa } = ator.fila.shift(); return bicho ? irACriacao(ator, bicho, tarefa) : irAoCanteiro(ator, i, tarefa); }
     if (ator.caixa) return irAPorta(ator, ator.trouxe ? 'balcao' : 'celeiro', { solta: true, lado: ator.trouxe ? 'frente' : 'costas' });
     const { plots, helpers } = lerEstado();
     const i = Math.floor(Math.random() * plots.length);
@@ -245,10 +272,15 @@
       ator.livreEm = agora + 3000;
       return undefined;
     }
+    if (tarefa === 'bichos') {
+      const abertas = R.ANIMALS.filter((a) => lerEstado().pens[a.id].open);
+      if (abertas.length) { irACriacao(ator, abertas[Math.floor(Math.random() * abertas.length)].id, 'pet'); ator.fazer.ms = 3500; return undefined; }
+      return irAoCanteiro(ator, i, 'olhar');
+    }
     return irAoCanteiro(ator, i, !plots[i].crop ? 'olhar' : tarefa === 'rega' ? 'water' : 'plant');
   }
 
-  const PASSO = { cachorro: 105, galinha: 20, vaca: 9, pato: 8 };
+  const PASSO = { cachorro: 105, galinha: 20, vaca: 9, porco: 11, pato: 8 };
   function mover(ator, dt, agora) {
     if (agora < ator.livreEm) return;
     if (ator.fazendo) {
@@ -294,7 +326,7 @@
     const meio = Math.floor(a.andado / 7) % 2;
     if (a.tipo !== 'pessoa') {
       const q = a.andando ? meio : Math.floor(agora / 420 + a.x) % 2;
-      const feita = a.tipo === 'vaca' ? D.vaca(a.andando ? Math.floor(a.andado / 5) % 2 : 0, a.pose === 'pastar') : a.tipo === 'pato' ? D.pato(q) : a.tipo === 'galinha' ? D.galinha(a.andando ? q : 0, a.cor, a.pose === 'bicar' && q) : D.cachorro(q, !a.andando);
+      const feita = a.tipo === 'vaca' ? D.vaca(a.andando ? Math.floor(a.andado / 5) % 2 : 0, a.pose === 'pastar') : a.tipo === 'porco' ? D.porco(a.andando ? 1 + meio : 0) : a.tipo === 'pato' ? D.pato(q) : a.tipo === 'galinha' ? D.galinha(a.andando ? q : 0, a.cor, a.pose === 'bicar' && q) : D.cachorro(q, !a.andando);
       colar(c, feita, a.x, a.y, { vira: a.vira, k: a.tipo === 'vaca' ? 1 : 0.92 });
       return;
     }
@@ -319,9 +351,12 @@
     if (!dono) {
       dono = novoAtor('pessoa', { ...PORTA.casa, ultima: 0 });
       novoAtor('cachorro', { x: PORTA.casa.x + 26, y: PORTA.casa.y + 12 });
-      for (const cor of ['#fff8ee', '#d9793a', '#fff8ee', '#8a5a3a', '#f0c070']) novoAtor('galinha', { cor, x: -398 + (Math.random() - 0.5) * 100, y: 158 + (Math.random() - 0.5) * 34 });
-      for (const [x, y] of [[-60, 0], [30, 24], [55, -20]]) novoAtor('vaca', { x: LUGAR.pasto.x + x, y: LUGAR.pasto.y + y, vira: x > 40 ? -1 : 1, livreEm: performance.now() + Math.random() * 4000 });
       for (const x of [-40, 0, 50]) novoAtor('pato', { x: LUGAR.lago.x + x, y: LUGAR.lago.y + x * 0.3 });
+    }
+    for (const { id } of R.ANIMALS) {
+      const rebanho = atores.filter((a) => a.tipo === id);
+      for (let k = rebanho.length; k < estado.pens[id].n; k++) novoAtor(id, { ...pontoNa(id), cor: CRIACAO[id].cores?.[k], vira: k % 2 ? -1 : 1, livreEm: performance.now() + Math.random() * 4000 });
+      for (const a of rebanho.slice(estado.pens[id].n)) atores.splice(atores.indexOf(a), 1);
     }
     dono.visual = visual; dono.marca = JSON.stringify(visual);
     for (const { id } of estado.helpers) if (!atores.some((a) => a.ajudante === id)) novoAtor('pessoa', { x: PORTA.balcao.x, y: PORTA.balcao.y, ajudante: id, visual: P.EQUIPE[id], marca: id });
@@ -435,6 +470,7 @@
     const w = c.measureText(texto).width + 11 * k; const h = (letra + 6) * k;
     c.fillStyle = fundo; c.beginPath(); c.roundRect(x - w / 2, y - h / 2, w, h, h / 2.4); c.fill();
     c.fillStyle = cor; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(texto, x, y + 0.5 * k); c.textBaseline = 'alphabetic';
+    return w;
   }
   const LETRA = "'Jersey 15', sans-serif";
   function gravar(c, texto, x, y, cabe, tamanho) {
@@ -458,6 +494,13 @@
     const a = paraMundo(-90, -20); const b = paraMundo(largura + 90, altura + 160);
     for (const e of enfeites) if (e.x > a.x - 70 && e.x < b.x + 70 && e.y > a.y && e.y < b.y + 40) lista.push(e);
     for (const x of atores) lista.push({ ator: x, z: x.y });
+    for (const { id, feed } of R.ANIMALS) {
+      const pen = estado.pens[id]; const { cocho, produto } = CRIACAO[id];
+      if (!pen.open) continue;
+      const pronto = R.isReady(pen, t);
+      lista.push({ feita: D.cocho(pen.load && !pronto ? feed : ''), x: cocho[0], y: cocho[1], z: cocho[1] });
+      if (pronto) lista.push({ feita: D.produto(id), x: produto[0], y: produto[1], z: produto[1] });
+    }
     CELULAS.forEach((cel, i) => {
       const { x, y } = centro(cel); const plot = plots[i];
       if (!plot) { if (i !== plots.length) lista.push({ feita: mato(i), x: x + ((i * 13) % 5) * 5 - 10, y: y + 6, z: y + 6 }); return; }
@@ -509,6 +552,20 @@
       const w = gravar(c, textos.preco(), proximo.x + 8 * k, y, 58 * k, 16 * k);
       if (m) c.drawImage(m, proximo.x + 8 * k - w / 2 - 17 * k, y - 8 * k, 15 * k, 15 * k);
     }
+    // balão da criação: o que está pronto, a comida que falta ou o tempo
+    for (const { id, feed, gives, open } of R.ANIMALS) {
+      const pen = lerEstado().pens[id]; const [x, y] = CRIACAO[id].balao; const k = Math.max(1, 0.8 / camera.z);
+      if (!pen.open) {
+        const w = pilula(c, x + 9 * k, y, textos.numero(open), { letra: 16 }); const m = icone('moeda');
+        if (m) c.drawImage(m, x + 9 * k - w / 2 - 17 * k, y - 8 * k, 16 * k, 16 * k);
+      } else if (pen.load && !R.isReady(pen, t)) pilula(c, x, y, textos.falta(pen.readyAt), { letra: 16 });
+      else {
+        const m = icone(pen.load ? gives : feed); const sobe = pen.load && !calmo.matches ? Math.sin(performance.now() / 260) * 3 : 0;
+        c.beginPath(); c.roundRect(x - 17 * k, y - 17 * k + sobe, 34 * k, 34 * k, 6 * k); c.moveTo(x - 6 * k, y + 17 * k + sobe); c.lineTo(x, y + 25 * k + sobe); c.lineTo(x + 6 * k, y + 17 * k + sobe);
+        c.fillStyle = pen.load ? '#fff1a6' : '#fdeec9'; c.lineWidth = 2.5 * k; c.strokeStyle = D.TINTA; c.stroke(); c.fill();
+        if (m) c.drawImage(m, x - 13 * k, y - 13 * k + sobe, 26 * k, 26 * k);
+      }
+    }
     plots.forEach((plot, i) => {
       if (!plot.crop) return;
       const { x, y } = centro(CELULAS[i]);
@@ -533,6 +590,14 @@
   }
 
   // ---- toques ----
+  // A criação embaixo do dedo: a área cercada, o balão ou o galinheiro.
+  function criacaoEm(x, y) {
+    if (Math.abs(x - LUGAR.galinheiro.x) < 46 && y < LUGAR.galinheiro.y + 22 && y > LUGAR.galinheiro.y - 60) return 'galinha';
+    return R.ANIMALS.map((a) => a.id).find((id) => {
+      const p = CRIACAO[id]; const [bx, by] = p.balao; const cerca = { galinha: [80, 34], vaca: [150, 75], porco: [90, 45] }[id];
+      return Math.abs(x - p.x) / cerca[0] + Math.abs(y + 6 - p.y) / cerca[1] < 1 || Math.hypot(x - bx, y - by) < 26 / Math.min(1, camera.z);
+    });
+  }
   const dedos = new Map();
   let gesto = null; // { tipo: 'lavoura' | 'mapa' | 'pinca' }
   function ligarToques() {
@@ -572,7 +637,8 @@
           const m = paraMundo(g.de.x, g.de.y);
           const quem = atores.find((a) => a.ajudante && Math.abs(a.x - m.x) < 16 && m.y < a.y + 6 && m.y > a.y - 64);
           const predio = enfeites.find((o) => o.nome && Math.abs(m.x - o.x) < 70 && m.y < o.y + 40 && m.y > o.y - 100);
-          if (quem) avisar.aoVisitar('equipe'); else if (predio && predio.nome !== 'casa') avisar.aoVisitar(predio.nome);
+          const bicho = criacaoEm(m.x, m.y);
+          if (quem) avisar.aoVisitar('equipe'); else if (bicho) avisar.aoCuidar(bicho); else if (predio && predio.nome !== 'casa') avisar.aoVisitar(predio.nome);
         }
       }
       avisar.aoSoltar();
@@ -597,14 +663,17 @@
   }
 
   const ultimo = { i: -1, t: 0 };
-  // O jogador tocou no canteiro: o fazendeiro vai até lá.
-  function agir(i, tarefa) {
-    if (tarefa === 'harvest' || tarefa === 'plant') Object.assign(ultimo, { i, t: performance.now() });
+  // O jogador tocou no canteiro ou em uma criação: o fazendeiro vai até lá.
+  const agir = (i, tarefa) => mandar({ i, tarefa });
+  const cuidar = (bicho, tarefa) => mandar({ bicho, tarefa });
+  function mandar(ordem) {
+    const { i, tarefa } = ordem;
+    if (i >= 0 && (tarefa === 'harvest' || tarefa === 'plant')) Object.assign(ultimo, { i, t: performance.now() });
     if (!dono) return;
     dono.ultima = performance.now();
     if (dono.fazer?.tarefa === 'olhar') { dono.rota = []; dono.fazer = null; }
     if (!dono.fazendo?.pose) dono.livreEm = Math.min(dono.livreEm, performance.now());
-    dono.fila.push({ i, tarefa });
+    dono.fila.push(ordem);
     if (dono.fila.length > 5) dono.fila.splice(0, dono.fila.length - 5);
   }
   // Um ajudante acabou de cuidar deste canteiro: mostra a pessoa indo até lá.
@@ -615,10 +684,17 @@
     Object.assign(ator, { caixa: false, trouxe: false, rota: [], fazer: null, fila: [{ i, tarefa: rega ? 'water' : 'harvest' }] });
   }
 
+  function ajudouBicho(bicho, id) {
+    const ator = atores.find((a) => a.ajudante === id);
+    if (ator) Object.assign(ator, { caixa: false, trouxe: false, rota: [], fazer: null, fila: [{ bicho, tarefa: 'collect' }] });
+  }
+  // Leva a câmera até a criação.
+  function mostrar(bicho) { camera.alvo = limitar({ x: CRIACAO[bicho].x, y: CRIACAO[bicho].y - 20, z: Math.max(camera.z, 1) }); }
+
   const soltos = [];
   function seguirLetreiros() { for (const s of soltos) { const p = paraTela(s.x, s.y); s.el.style.left = `${p.x}px`; s.el.style.top = `${p.y}px`; } }
-  function flutuar(i, conteudo) {
-    const { x, y } = centro(CELULAS[i]); const el = document.createElement('span'); el.className = 'voo'; el.innerHTML = conteudo;
+  function flutuar(onde, conteudo) {
+    const { x, y } = CRIACAO[onde] || centro(CELULAS[onde]); const el = document.createElement('span'); el.className = 'voo'; el.innerHTML = conteudo;
     const s = { el, x, y: y - 34 }; soltos.push(s); letreiros.append(el); seguirLetreiros();
     setTimeout(() => { el.remove(); soltos.splice(soltos.indexOf(s), 1); }, 1000);
   }
@@ -637,5 +713,5 @@
     requestAnimationFrame(quadro);
   }
 
-  root.Cena = { iniciar, atualizar, agir, ajudou, flutuar, ocupada: () => !!gesto, destacar: (i) => { destaque = i; } };
+  root.Cena = { iniciar, atualizar, agir, cuidar, ajudou, ajudouBicho, mostrar, flutuar, ocupada: () => !!gesto, destacar: (i) => { destaque = i; } };
 })(globalThis);

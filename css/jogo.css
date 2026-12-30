@@ -81,6 +81,7 @@ button.premio { min-height: 40px; padding: 0 6px 3px; border: calc(var(--p) * 2)
 .alerta .icone { width: 36px; height: 36px; }
 @keyframes chamar { 50% { transform: translateY(-4px); } }
 .voo { position: absolute; z-index: 2; left: 50%; pointer-events: none; color: #fff; font-size: 23px; white-space: nowrap; text-shadow: 2px 0 var(--tinta), -2px 0 var(--tinta), 0 2px var(--tinta), 0 -2px var(--tinta), 2px 2px var(--tinta), -2px 2px var(--tinta); animation: voar .9s steps(9) forwards; }
+.voo .icone { display: inline-block; vertical-align: -5px; }
 @keyframes voar { from { transform: translate(-50%, 8px); } to { transform: translate(-50%, -34px); opacity: 0; } }
 
 /* ---- sementes na mão ---- */
@@ -100,11 +101,12 @@ button.premio { min-height: 40px; padding: 0 6px 3px; border: calc(var(--p) * 2)
 .semente.pode > .icone { filter: none; }
 
 /* ---- botões das telas ---- */
-.abas { position: fixed; z-index: 3; bottom: var(--base); left: 50%; width: calc(100vw - 12px); max-width: 480px; translate: -50% 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; }
+.abas { position: fixed; z-index: 3; bottom: var(--base); left: 50%; width: calc(100vw - 12px); max-width: 520px; translate: -50% 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; }
 .abas button { position: relative; display: grid; justify-items: center; align-content: center; gap: 0; height: 66px; border-width: calc(var(--p) * 2); border-image: url(../img/botaoclaro.png) 12 fill / calc(var(--p) * 4) stretch; font-size: 19px; line-height: 1; padding-bottom: 3px; }
 .abas .icone { width: 36px; height: 36px; }
 .abas i { position: absolute; top: 0; right: 0; min-width: 22px; padding: 2px 3px 3px; background: var(--urucum); box-shadow: 0 0 0 2px var(--contorno); color: #fff; font-size: 16px; line-height: 1; text-align: center; }
-@media (max-width: 400px) { .abas button { font-size: 16px; } }
+@media (max-width: 480px) { .abas button { font-size: 15px; } }
+@media (max-width: 379px) { .abas { gap: 1px; } .abas button { font-size: 14px; } }
 
 /* ---- janelas ---- */
 .veu { position: fixed; inset: 0; z-index: 4; background: rgb(40 18 8 / .55); }
@@ -122,7 +124,7 @@ button.premio { min-height: 40px; padding: 0 6px 3px; border: calc(var(--p) * 2)
 .fechar { width: 44px; height: 44px; }
 .rolagem { overflow-y: auto; overscroll-behavior: contain; scrollbar-color: #a9531f transparent; }
 .folha { display: none; gap: 5px; min-height: 100%; }
-[data-view=metas] #metas, [data-view=feira] #feira, [data-view=colecao] #colecao, [data-view=equipe] #equipe, [data-view=melhorias] #melhorias { display: grid; }
+[data-view=metas] #metas, [data-view=feira] #feira, [data-view=animais] #animais, [data-view=colecao] #colecao, [data-view=equipe] #equipe, [data-view=melhorias] #melhorias { display: grid; }
 h3 { font-size: 22px; line-height: 1.05; }
 .dica { color: var(--suave); font-size: 19px; line-height: 1.15; }
 .custo { display: flex; align-items: center; gap: 2px; white-space: nowrap; }
@@ -163,7 +165,7 @@ h3 { font-size: 22px; line-height: 1.05; }
 .nomear .icone { width: 24px; height: 24px; }
 
 /* feira */
-#feira { grid-template-rows: repeat(6, minmax(52px, 1fr)) auto; }
+#feira { grid-template-rows: repeat(9, minmax(48px, 1fr)) auto; }
 .oferta { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto 106px; align-items: center; gap: 0 8px; padding: 0 2px 2px 3px; }
 .oferta > .icone, .melhoria > .icone { width: 48px; height: 48px; }
 .oferta p { font-size: 18px; line-height: 1.1; color: var(--suave); }
@@ -181,6 +183,26 @@ h3 { font-size: 22px; line-height: 1.05; }
 .oferta.fechada > div:first-of-type { grid-column: 2 / -1; }
 .oferta.fechada .preco { display: none; }
 .tudo { min-height: 50px; font-size: 23px; }
+
+/* animais */
+#animais { grid-template-rows: repeat(3, minmax(0, 1fr)) auto; }
+.criacao { display: grid; grid-template-columns: auto minmax(0, 1fr) 128px; align-content: center; align-items: center; gap: 5px 8px; padding: 3px 6px 5px 4px; }
+.criacao .sobre { grid-column: 2 / -1; display: grid; gap: 3px; }
+.criacao small { font-size: 18px; color: var(--suave); }
+.criacao p { font-size: 18px; line-height: 1; }
+.criacao .gostos { margin: 0; }
+.receita, .receita > span:not(.sr) { display: flex; align-items: center; gap: 4px; }
+.receita { gap: 6px; }
+.receita > span:last-child { margin-left: 4px; color: var(--suave); }
+.receita > .icone { width: 16px; height: 16px; filter: brightness(0) opacity(.5); }
+.vaso.retrato-bicho { background: #5fae3f url(../img/relva.png) 0 0 / calc(var(--p) * 24); }
+.retrato-bicho .icone { width: 72px; height: 72px; }
+.rodada { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(60px, 1fr); align-items: center; gap: 8px; font-size: 18px; line-height: 1; font-variant-numeric: tabular-nums; }
+.rodada .barra { height: 12px; }
+.criacao .botao { grid-column: 3; width: 100%; padding-inline: 2px; }
+.criacao .botao:nth-of-type(1) { grid-column: 1 / 3; }
+.criacao .sobre + .botao { grid-column: 1 / -1; flex-wrap: wrap; row-gap: 0; white-space: normal; }
+.criacao .botao .icone { width: 20px; height: 20px; }
 
 /* sementes */
 #colecao { grid-template-rows: auto auto minmax(0, 1fr) auto; }
@@ -220,7 +242,7 @@ h3 { font-size: 22px; line-height: 1.05; }
 .retrato-pessoa .rosto { width: 96px; height: 96px; align-self: end; }
 .gostos { display: flex; flex-wrap: wrap; gap: 0 12px; margin: 4px 0; }
 .gostos span { display: flex; align-items: center; gap: 4px; }
-.tarefas { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.tarefas { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
 .tarefas button { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 72px; line-height: 1; }
 .tarefas .icone { width: 36px; height: 36px; }
 .tarefas .marca .icone { width: 24px; height: 24px; }
@@ -314,12 +336,16 @@ dialog p + p { margin-top: 7px; }
   .saldo > span .icone, .estoque > span .icone { width: 16px; height: 16px; }
   .saldo, .estoque { font-size: 19px; }
 }
+/* celular em pé: nove produtos sem rolar */
+@media (max-width: 639px) {
+  .oferta { grid-template-columns: 36px minmax(0, 1fr) auto 92px; gap: 0 6px; }
+  .oferta > .icone { width: 36px; height: 36px; }
+  .oferta p { font-size: 17px; line-height: 1; white-space: nowrap; }
+  .preco strong { font-size: 24px; }
+}
 /* celular baixo */
 @media (max-width: 639px) and (max-height: 700px) {
   .prometidas { display: none; }
-  .oferta { grid-template-columns: 36px minmax(0, 1fr) auto 92px; gap: 0 6px; }
-  .oferta > .icone { width: 36px; height: 36px; }
-  .oferta p { white-space: nowrap; }
   .oferta .botao { font-size: 19px; }
   .dica { display: none; }
   .pessoa-casa { min-height: 76px; }
@@ -335,14 +361,33 @@ dialog p + p { margin-top: 7px; }
   .melhoria { grid-template-columns: 48px minmax(0, 1fr) 84px; }
   .melhoria h3 { font-size: 18px; }
   .melhoria p, .melhoria b { font-size: 17px; line-height: 1; }
-  #feira { grid-template-rows: repeat(6, minmax(50px, 1fr)) auto; }
+  #feira { gap: 1px; grid-template-rows: repeat(9, minmax(38px, 1fr)) auto; }
+  .oferta { padding-block: 0; }
+  .oferta h3 { font-size: 19px; line-height: .9; }
+  .oferta p { font-size: 15px; line-height: .9; }
+  .preco strong { font-size: 20px; line-height: .9; }
+  .preco span { font-size: 14px; line-height: .9; }
+  .oferta .botao { min-height: 32px; padding-bottom: 1px; }
+  .tudo { min-height: 34px; }
+  .retrato-bicho { width: 60px; height: 60px; }
+  .retrato-bicho .icone { width: 48px; height: 48px; }
+  .criacao { gap: 2px 8px; padding-block: 0 1px; }
+  .criacao .sobre { gap: 1px; }
+  .criacao p .icone { width: 18px; height: 18px; }
+  .criacao .receita > .icone { width: 14px; height: 14px; }
+  .criacao .botao { min-height: 38px; }
   .pessoa-ficha .dica { display: block; }
 }
 /* janelas em duas colunas: PC e celular deitado */
 @media (min-width: 640px) {
   .banca { left: 50%; right: auto; translate: -50% 0; width: min(880px, calc(100vw - 16px)); }
-  #feira { grid-template: repeat(3, minmax(0, 1fr)) auto / 1fr 1fr; gap: 8px; }
-  .tudo { grid-column: 1 / -1; }
+  #feira { grid-template: repeat(5, minmax(0, 1fr)) / 1fr 1fr; gap: 8px; }
+  #animais { grid-template: minmax(0, 1fr) auto / repeat(3, minmax(0, 1fr)); gap: 8px; }
+  #animais .dica { grid-column: 1 / -1; }
+  .criacao { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: space-evenly; text-align: center; }
+  .criacao .sobre, .criacao .rodada, .criacao .botao:nth-of-type(1n) { grid-column: 1; }
+  .criacao .sobre { justify-items: center; gap: 8px; }
+  .rodada { width: 100%; grid-template-columns: 1fr; }
   #metas { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); gap: 8px 12px; }
   .pedidos { grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 8px; }
   #colecao { grid-template: auto auto 1fr / minmax(0, 4fr) minmax(0, 5fr); gap: 8px 12px; }
@@ -384,7 +429,7 @@ dialog p + p { margin-top: 7px; }
   .semente > .icone { width: 48px; height: 48px; }
   .marca .icone { width: 24px; height: 24px; }
   .semente kbd { display: block; position: absolute; top: 0; left: 2px; font: 400 17px/1 var(--placar); color: var(--suave); }
-  .abas { left: auto; right: var(--dir); width: 424px; translate: none; gap: 5px; }
+  .abas { left: auto; right: var(--dir); width: 484px; max-width: none; translate: none; gap: 4px; }
   .abas button { height: 84px; font-size: 19px; }
   .abas .icone { width: 48px; height: 48px; }
   .veu { background: rgb(40 18 8 / .4); }
@@ -408,12 +453,15 @@ dialog p + p { margin-top: 7px; }
   .trofeus li { font-size: 20px; }
   .trofeus .icone { width: 72px; height: 72px; }
   .nomear { width: 52px; height: 52px; }
-  .oferta { grid-template-columns: 72px minmax(0, 1fr) auto 116px; gap: 0 12px; padding: 2px 6px 6px 8px; }
+  .oferta { grid-template-columns: 72px minmax(0, 1fr) auto 116px; gap: 0 10px; padding: 0 6px 0 8px; }
+  .oferta h3 { font-size: 25px; }
   .oferta > .icone, .melhoria > .icone { width: 72px; height: 72px; }
-  .oferta p { font-size: 20px; }
+  .oferta p { font-size: 20px; white-space: nowrap; }
   .preco strong { font-size: 33px; }
   .preco span { font-size: 19px; }
-  .tudo { min-height: 58px; font-size: 28px; }
+  .tudo { min-height: 58px; font-size: 26px; }
+  .criacao p, .criacao small, .rodada { font-size: 21px; }
+  .retrato-bicho .icone { width: 96px; height: 96px; }
   .estante .casa { min-height: 66px; }
   .estante .icone { width: 48px; height: 48px; }
   .detalhe { padding: 8px 12px 10px 8px; gap: 8px 14px; }
@@ -436,19 +484,25 @@ dialog p + p { margin-top: 7px; }
   .virada-topo > b { font-size: 28px; }
 }
 /* sementes e botões lado a lado sem se tocar */
-@media (min-width: 1000px) and (max-width: 1440px) and (min-height: 481px) {
-  .mao { left: var(--esq); translate: none; width: min(540px, calc(100vw - 480px)); }
+@media (min-width: 1000px) and (max-width: 1560px) and (min-height: 481px) {
+  .mao { left: var(--esq); translate: none; width: min(540px, calc(100vw - 530px)); }
 }
 /* PC com janela estreita */
 @media (min-width: 1000px) and (max-width: 1200px) and (min-height: 481px) {
-  .oferta { grid-template-columns: 48px minmax(0, 1fr) auto 100px; gap: 0 8px; }
+  .oferta { grid-template-columns: 48px minmax(0, 1fr) auto 80px; gap: 0 6px; padding-inline: 2px; }
+  .oferta .botao { font-size: 19px; }
+  .oferta p { font-size: 17px; }
   .oferta > .icone { width: 48px; height: 48px; }
-  .oferta h3 { font-size: 23px; }
-  .preco strong { font-size: 26px; }
+  .oferta h3 { font-size: 21px; }
+  .preco strong { font-size: 23px; }
   .pedido { grid-template-columns: 64px minmax(0, 1fr) 112px; }
   .pedido > .rosto { width: 64px; height: 64px; }
   .vaso { width: 84px; height: 84px; }
-  .vaso:not(.retrato-pessoa) .planta { width: 80px; height: 80px; }
+  .vaso:not(.retrato-pessoa) .planta, .retrato-pessoa .rosto { width: 80px; height: 80px; margin: 0; }
+  .retrato-bicho .icone { width: 72px; height: 72px; }
+  .pessoa-casa { font-size: 18px; }
+  .pessoa-casa .rosto { width: 64px; height: 64px; }
+  .tarefas button { font-size: 18px; }
 }
 /* celular deitado */
 @media (min-width: 560px) and (max-height: 480px) {
@@ -458,8 +512,9 @@ dialog p + p { margin-top: 7px; }
   .mao { left: var(--esq); translate: none; bottom: var(--base); width: calc(100vw - 92px - env(safe-area-inset-left) - env(safe-area-inset-right)); max-width: 620px; }
   .legenda { justify-self: start; }
   .semente { grid-template-columns: auto auto; align-items: center; column-gap: 3px; min-height: 46px; }
-  .abas { inset: var(--topo) var(--dir) var(--base) auto; translate: none; width: 74px; grid-template: repeat(5, minmax(0, 1fr)) / 1fr; }
-  .abas button { height: auto; font-size: 16px; }
+  .abas { inset: var(--topo) var(--dir) var(--base) auto; translate: none; width: 74px; grid-template: repeat(6, minmax(0, 1fr)) / 1fr; }
+  .abas button { height: auto; font-size: 15px; }
+  .abas .icone { width: 30px; height: 30px; }
   .banca { top: var(--topo); bottom: var(--base); width: calc(100vw - 12px - env(safe-area-inset-left) - env(safe-area-inset-right)); max-width: 860px; grid-template: minmax(0, 1fr) / auto minmax(0, 1fr); }
   .topo { z-index: 3; }
   .marcadores { flex-direction: column; justify-content: center; padding: 0; margin: 0 calc(var(--p) * -2) 0 0; }
@@ -468,7 +523,16 @@ dialog p + p { margin-top: 7px; }
   .fechar { width: 40px; height: 40px; }
   .oferta { padding-block: 0; }
   #feira { gap: 4px 8px; }
-  .tudo { min-height: 42px; }
+  .tudo { min-height: 38px; }
+  .oferta > .icone { width: 36px; height: 36px; }
+  .oferta .botao { min-height: 38px; }
+  .oferta p { line-height: 1; }
+  #animais .dica { display: none; }
+  .retrato-bicho { width: 56px; height: 56px; }
+  .retrato-bicho .icone { width: 48px; height: 48px; }
+  .criacao { gap: 3px; }
+  .criacao .sobre { gap: 2px; }
+  .criacao .botao { min-height: 40px; }
   .pedidos { gap: 5px; }
   .motivo, .origem, .lista-metas small { display: none; }
   .pedido > .rosto { width: 60px; height: 60px; }

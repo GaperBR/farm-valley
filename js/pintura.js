@@ -670,12 +670,42 @@
       bola(c, 18, -18, 5.6, '#5a4870', 7); bola(c, 12, -22, 4, '#5a4870', 2, 0.4); bola(c, 16, -25, 5, '#f4ecf4', 3.4); bola(c, 20, -19, 1.4, '#fff'); bola(c, 20.4, -19, 0.8, TINTA);
     }, { sombra: sombraOval(21, 7, 2, 0) });
   }
-  function porco() {
-    return peca('porco', [-28, -30, 30, 8], (c) => {
-      for (const x of [-12, -6, 7, 13]) risco(c, [[x, -8], [x, -1]], x < 0 ? '#c4597a' : '#e8809a', 4.4); curva(c, 'M-20 -17q-6 -1 -4 -5q3 -2 3 2', '#e8809a', 2);
+  function porco(passo) {
+    const d = [0, 2, -2][passo];
+    return peca(`porco|${passo}`, [-28, -30, 30, 8], (c) => {
+      for (const x of [-12, -6, 7, 13]) risco(c, [[x, -8], [x + (x % 2 ? -d : d), -1]], x < 0 ? '#c4597a' : '#e8809a', 4.4); curva(c, 'M-20 -17q-6 -1 -4 -5q3 -2 3 2', '#e8809a', 2);
       bola(c, -2, -14, 19, '#d0607f', 11); bola(c, -3, -16, 17, '#ff9db0', 9); bola(c, -7, -19, 9, '#ffc9d0', 3.6); bola(c, -8, -10, 4, '#b84a70', 2.4);
       bola(c, 16, -16, 8.6, '#e8809a', 8); bola(c, 15, -18, 7, '#ffb0be', 6); forma(c, 'M9 -23L10 -30L16 -24ZM18 -25L24 -29L23 -21Z', '#d0607f'); bola(c, 23, -14, 4, '#ffc9d0', 4.4); bola(c, 22, -14, 0.9, '#a03a5c'); bola(c, 24.6, -14, 0.9, '#a03a5c'); bola(c, 17, -19, 1.4, TINTA, 1.8);
     }, { sombra: sombraOval(22, 7, 2, 0) });
+  }
+  function cocho(comida) {
+    return peca(`cocho|${comida}`, [-26, -26, 28, 16], (c) => {
+      const L = 34; const W = 14;
+      parede(c, 'esq', L, W, () => { ret(c, 0, -10, L, 11, '#c98a4b'); ret(c, 0, -10, L, 2, '#f0bd7c'); ret(c, 0, -5, L, 1.4, '#94602f'); ret(c, 3, -10, 3, 12, '#94602f'); ret(c, L - 6, -10, 3, 12, '#94602f'); });
+      parede(c, 'dir', L, W, () => { ret(c, 0, -10, W, 11, '#94602f'); ret(c, 0, -10, W, 2, '#c98a4b'); });
+      poli(c, [P3(-L / 2, W / 2, 10), P3(L / 2, W / 2, 10), P3(L / 2, -W / 2, 10), P3(-L / 2, -W / 2, 10)], '#e0a862');
+      poli(c, [P3(-L / 2 + 2.4, W / 2 - 2.4, 10), P3(L / 2 - 2.4, W / 2 - 2.4, 10), P3(L / 2 - 2.4, -W / 2 + 2.4, 10), P3(-L / 2 + 2.4, -W / 2 + 2.4, 10)], '#4c2444');
+      const cores = { alface: ['#24893f', '#8fd046', '#d4f27a'], milho: ['#c9811c', '#ffc928', '#fff0a0'], tomate: ['#9c1f34', '#ee3b2e', '#ffa08a'] }[comida];
+      if (cores) for (let i = 0; i < 6; i++) { const [x, y] = P3(-L / 2 + 5 + i * 4.8, i % 2 ? 1.6 : -1.6, 11); bola(c, x, y, 4.4, cores[0], 3.6); bola(c, x - 0.4, y - 0.8, 3.6, cores[1], 2.9); bola(c, x - 1.2, y - 1.8, 1.3, cores[2], 1); }
+    }, { sombra: sombraOval(22, 8, 3, 3), contorno: 1 });
+  }
+  // O que fica no chão quando a criação termina a rodada.
+  function produto(animal) {
+    return peca(`produto|${animal}`, [-22, -34, 26, 12], (c) => {
+      if (animal === 'galinha') {
+        bola(c, 0, 0, 17, '#94602f', 7.4); bola(c, 0, -2, 15, '#5c2a3c', 5.6);
+        for (const [x, y, cor] of [[-6, -5, '#fff8ee'], [1, -7, '#f0c9a0'], [7, -5, '#fff8ee'], [0, -3, '#fff8ee']]) { bola(c, x, y, 4.2, escura(cor, 0.22), 5.4); bola(c, x - 0.5, y - 0.6, 3.5, cor, 4.6); bola(c, x - 1.4, y - 2.4, 1, '#ffffff', 1.3); }
+        for (let i = 0; i < 13; i++) { const x = -15 + i * 2.5; risco(c, [[x, 1 + (i % 3)], [x + (i % 2 ? 5 : -4), 5 - Math.abs(x) * 0.14]], i % 3 ? '#f2c040' : '#d99a22', 1.7); }
+      } else if (animal === 'vaca') {
+        for (const [x, y] of [[-7, -2], [8, 2]]) {
+          ret(c, x - 7, y - 17, 14, 17, '#a4aed0'); bola(c, x, y, 7, '#7d86b0', 3); ret(c, x - 7, y - 17, 4, 17, '#eaf1fb'); ret(c, x + 3.6, y - 17, 3.4, 17, '#6e7099');
+          ret(c, x - 7, y - 11, 14, 1.6, '#6e7099'); poli(c, [[x - 7, y - 17], [x + 7, y - 17], [x + 4, y - 22], [x - 4, y - 22]], '#c5cce3'); bola(c, x, y - 23, 5.6, '#6e7099', 2.8); bola(c, x, y - 24, 5, '#eaf1fb', 2.2); ret(c, x - 1.6, y - 28, 3.2, 3, '#a4aed0');
+        }
+      } else {
+        for (const [x, y, r] of [[-9, 0, 6.4], [2, -4, 7.4], [10, 1, 6]]) { bola(c, x, y, r, '#2e1a26', r * 0.84); bola(c, x - 0.6, y - 0.8, r * 0.84, '#5a3a38', r * 0.68); for (const [dx, dy] of [[-0.45, -0.3], [0.05, -0.5], [0.4, -0.05], [-0.1, 0.1]]) bola(c, x + dx * r, y + dy * r, r * 0.17, '#a37a60', r * 0.14); }
+        folha(c, 3, -10, 9, 3, 0.7, '#55ad36', false);
+      }
+    }, { sombra: sombraOval(19, 7, 2, 1), contorno: 1 });
   }
   function gato(cor) {
     return peca(`gato|${cor}`, [-16, -28, 16, 6], (c) => {
@@ -791,5 +821,5 @@
     return tela;
   }
 
-  root.Pintura = { TINTA, MEIA, ESTACAO, ALTAS, sorteio, clara, escura, mistura, poli, bola, risco, curva, degrade, novaTela, contornar, pixelar, por, peca, losango, terra, plantacao, arvore, moita, flores, pedra, toco, casa, celeiro, galinheiro, barraca, poco, espantalho, feno, cerca, caixote, placa, silo, moinho, estufa, trator, casinha, barris, lenha, girassois, jardim, varal, banco, cogumelos, engradado, ovelha, porco, gato, vaca, galinha, cachorro, pato, grama, terreiro, lago, paisagem };
+  root.Pintura = { TINTA, MEIA, ESTACAO, ALTAS, sorteio, clara, escura, mistura, poli, bola, risco, curva, degrade, novaTela, contornar, pixelar, por, peca, losango, terra, plantacao, arvore, moita, flores, pedra, toco, casa, celeiro, galinheiro, barraca, poco, espantalho, feno, cerca, caixote, placa, silo, moinho, estufa, trator, casinha, barris, lenha, girassois, jardim, varal, banco, cogumelos, engradado, ovelha, porco, cocho, produto, gato, vaca, galinha, cachorro, pato, grama, terreiro, lago, paisagem };
 })(globalThis);

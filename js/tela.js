@@ -322,8 +322,8 @@
       const lesson = o.lesson && !state.seeds[o.crop].have.includes(o.lesson)
         ? `<span class="licao" title="Ensina a planta a viver ${{ sol: 'no sol', chuva: 'na chuva', seca: 'na seca', geada: 'na geada' }[o.lesson]}">+${R.lessonPoints(o.crop)}${A.icon(o.lesson)}<span class="sr">de experiência</span></span>` : '';
       return `<article class="ficha pedido${o.done ? ' feito' : ''}">${neighborFace(o.who)}<div><h3>${who.name}</h3><p class="motivo">${who.for}</p>
-        <p class="quer">${A.icon(o.crop)}<b>${o.done ? o.n : `${fmt(has)}/${fmt(o.n)}`}</b><span class="sr">${R.CROP[o.crop].name}</span>${lesson}</p></div>
-        ${o.done ? '<b class="entregue">Entregue</b>' : `<button type="button" class="botao" data-k="pedido:${i}" data-order="${i}" ${R.canDeliver(state, i) ? '' : 'disabled'} aria-label="Entregar ${o.n} caixas de ${R.CROP[o.crop].name.toLowerCase()} por ${fmt(o.coins)} moedas"><span>Entregar</span><span class="custo">${coin()}${fmt(o.coins)}</span></button>`}</article>`;
+        <p class="quer">${A.icon(o.crop)}<b>${o.done ? o.n : `${fmt(has)}/${fmt(o.n)}`}</b><span class="sr">${R.GOOD[o.crop].name}</span>${lesson}</p></div>
+        ${o.done ? '<b class="entregue">Entregue</b>' : `<button type="button" class="botao" data-k="pedido:${i}" data-order="${i}" ${R.canDeliver(state, i) ? '' : 'disabled'} aria-label="Entregar ${o.n} caixas de ${R.GOOD[o.crop].name.toLowerCase()} por ${fmt(o.coins)} moedas"><span>Entregar</span><span class="custo">${coin()}${fmt(o.coins)}</span></button>`}</article>`;
     }).join('');
     const { n } = state.season;
     const days = Math.max(1, Math.ceil((R.seasonStart(state, n + 1) - t) / 864e5));
@@ -415,6 +415,83 @@
     draw();
   }
 
+  // ---- animais ----
+  const HOME = { galinheiro: 'o galinheiro', curral: 'o curral', chiqueiro: 'o chiqueiro' };
+  const boxes = (n, id) => `${plural(n, 'caixa', 'caixas')} de ${R.GOOD[id].name.toLowerCase()}`;
+
+  function tendPen(id) {
+    if (stopped) return;
+    tick();
+    const a = R.ANIMAL[id];
+    const result = R.tend(state, id, now());
+    const food = R.CROP[a.feed].name.toLowerCase();
+    if (result.ok) {
+      Cena.cuidar(id, result.did);
+      Cena.flutuar(id, result.did === 'collect' ? `+${fmt(result.n)} ${A.icon(a.gives)}` : A.icon(result.did === 'pet' ? 'carinho' : a.feed));
+      play({ collect: 'harvest', feed: 'plant', pet: 'water' }[result.did]);
+      if (result.did === 'collect') toast(`Você recolheu ${boxes(result.n, a.gives)}${result.fed ? '' : R.mealsFor(state, id, true) ? '. Toque de novo para alimentar' : `. Falta ${food} para a próxima rodada`}`);
+      save();
+    } else if (result.why === 'closed') {
+      showPens();
+    } else if (result.why === 'wait') {
+      toast(`Elas já ganharam carinho. Pronto em ${fmtTime(state.pens[id].readyAt - now())}`.replace('Elas já', a.id === 'porco' ? 'Eles já' : 'Elas já'));
+    } else {
+      play('no');
+      toast(result.why === 'barn' ? 'Celeiro cheio. Venda na feira para abrir espaço.' : `Faltam caixas de ${food} no celeiro`);
+    }
+    draw();
+  }
+  function showPens() {
+    opener = null;
+    show('animais');
+    draw();
+    $('fechar').focus({ preventScroll: true });
+  }
+
+  function drawPens(t) {
+    if (document.body.dataset.view !== 'animais') return;
+    const { weather } = sky(t);
+    htmlKeepingFocus($('animais'), R.ANIMALS.map((a) => {
+      const pen = state.pens[a.id];
+      const give = R.GOOD[a.gives];
+      const recipe = `<p class="receita"><span>${fmt(a.eats * (pen.open ? pen.n : 1))}${A.icon(a.feed)}<span class="sr">${R.CROP[a.feed].name}</span></span>${A.icon('seta')}<span>${pen.open ? pen.n : 1}${A.icon(a.gives)}<span class="sr">${give.name}</span></span><span>${fmtTime(a.time)}</span></p>`;
+      const taste = `<p class="gostos"><span>${pen.open && weather.id === a.likes ? '<b class="sobe">Gosta</b>' : 'Gosta'} ${A.icon(a.likes)}<span class="sr">${R.WEATHER[a.likes].name}</span></span><span>${pen.open && weather.id === a.hates ? '<b class="desce">Detesta</b>' : 'Detesta'} ${A.icon(a.hates)}<span class="sr">${R.WEATHER[a.hates].name}</span></span></p>`;
+      if (!pen.open) {
+        return `<article class="ficha criacao"><div class="vaso retrato-bicho">${A.icon(a.id)}</div><div class="sobre"><h3>${a.name}</h3>${recipe}${taste}</div>
+          <button type="button" class="botao" data-k="abrir:${a.id}" data-open="${a.id}" ${state.coins < a.open ? 'disabled' : ''} aria-label="Abrir ${HOME[a.home]} por ${fmt(a.open)} moedas"><span>Abrir ${HOME[a.home]}</span><span class="custo">${coin()}${fmt(a.open)}</span></button></article>`;
+      }
+      const ready = R.isReady(pen, t);
+      const has = state.barn[a.feed];
+      const meals = R.mealsFor(state, a.id, true);
+      const action = ready ? [`Recolher`, `${pen.load}${A.icon(a.gives)}`, `Recolher ${boxes(pen.load, a.gives)}`]
+        : !pen.load ? ['Alimentar', `${fmt(has)}/${fmt(R.mealSize(state, a.id))}${A.icon(a.feed)}`, `Alimentar com ${R.CROP[a.feed].name.toLowerCase()}`]
+          : ['Carinho', A.icon('carinho'), 'Fazer carinho: a produção termina antes'];
+      const off = ready ? false : !pen.load ? !meals : pen.petted;
+      const cost = R.animalCost(state, a.id);
+      const full = pen.n >= a.max;
+      const done = ready ? 100 : pen.load ? ((t - pen.fedAt) / (pen.readyAt - pen.fedAt)) * 100 : 0;
+      const status = ready ? 'Pronto para recolher' : pen.load ? `Pronto em ${fmtTime(pen.readyAt - t)}` : 'Com fome';
+      return `<article class="ficha criacao"><div class="vaso retrato-bicho">${A.icon(a.id)}</div><div class="sobre"><h3>${a.name} <small>${pen.n} de ${a.max}</small></h3>${recipe}${taste}</div>
+        <div class="rodada"><span>${status}</span><i class="barra"><i style="width:${done.toFixed(0)}%"></i></i></div>
+        <button type="button" class="botao" data-k="cuidar:${a.id}" data-tend="${a.id}" ${off ? 'disabled' : ''} aria-label="${action[2]}"><span>${action[0]}</span><span class="custo">${action[1]}</span></button>
+        <button type="button" class="botao claro" data-k="mais:${a.id}" data-more="${a.id}" ${full || state.coins < cost ? 'disabled' : ''} aria-label="${full ? 'Criação completa' : `Comprar mais um animal por ${fmt(cost)} moedas`}">${full ? 'Completo' : `<span>+1</span><span class="custo">${coin()}${fmt(cost)}</span>`}</button></article>`;
+    }).join('') + '<p class="dica">Comida de sementes especiais deixa o produto mais valioso. Na fazenda, toque nos animais para cuidar deles.</p>');
+  }
+  $('animais').addEventListener('click', (e) => {
+    const button = e.target.closest('button');
+    if (!button || stopped) return;
+    const { open, more, tend } = button.dataset;
+    if (tend) tendPen(tend);
+    else if (more) buy(() => R.buyAnimal(state, more), R.animalCost(state, more));
+    else if (buy(() => R.openPen(state, open), R.ANIMAL[open].open)) {
+      // Mostra a criação nova: é lá que se cuida dela.
+      const a = R.ANIMAL[open];
+      closeView();
+      Cena.mostrar(open);
+      toast(`Toque nos animais para dar ${R.CROP[a.feed].name.toLowerCase()} e receber ${R.GOOD[a.gives].name.toLowerCase()}`);
+    }
+  });
+
   // ---- compras ----
   function buy(action, cost) {
     if (stopped) return false;
@@ -473,7 +550,8 @@
   }
 
   // ---- feira ----
-  const stalls = R.CROPS.map((crop) => {
+  const penOf = (id) => R.ANIMALS.find((a) => a.gives === id);
+  const stalls = R.GOODS.map((crop) => {
     const el = document.createElement('article');
     el.className = 'ficha oferta';
     el.innerHTML = `${A.icon(crop.id)}<div><h3>${crop.name}</h3><p></p></div><div class="preco"><strong></strong><span></span></div>
@@ -485,14 +563,14 @@
   const sellEverything = document.createElement('button');
   sellEverything.type = 'button';
   sellEverything.className = 'botao tudo';
-  sellEverything.addEventListener('click', () => sellAll(R.CROPS.map((c) => c.id), true));
+  sellEverything.addEventListener('click', () => sellAll(R.GOODS.map((c) => c.id), true));
   $('feira').append(...stalls.map((s) => s.el), sellEverything);
 
-  // Vendendo tudo de uma vez, as caixas dos pedidos do dia ficam guardadas.
+  // Vendendo tudo de uma vez, as caixas dos pedidos do dia e a comida dos animais ficam guardadas.
   function sellAll(ids, keep) {
     if (stopped) return;
     tick();
-    const coins = ids.reduce((sum, id) => sum + R.sell(state, id, state.barn[id] - (keep ? R.reserved(state, id) : 0), now()), 0);
+    const coins = ids.reduce((sum, id) => sum + R.sell(state, id, state.barn[id] - (keep ? R.kept(state, id) : 0), now()), 0);
     if (coins) {
       play('sell');
       toast(`Venda feita: +${plural(coins, 'moeda', 'moedas')}`);
@@ -505,18 +583,19 @@
     let sum = 0;
     let kept = 0;
     for (const { crop, el, price, trend, info, button } of stalls) {
-      const open = !!state.crops[crop.id];
+      const pen = penOf(crop.id);
+      const open = pen ? state.pens[pen.id].open || state.barn[crop.id] > 0 : state.crops[crop.id];
       el.classList.toggle('fechada', !open);
       button.hidden = !open;
       if (!open) {
         setText(price, '');
         setText(trend, '');
-        html(info, `Libere por ${fmt(crop.unlock)} moedas`);
+        html(info, pen ? `Abra ${HOME[pen.home]}` : `Libere por ${fmt(crop.unlock)} moedas`);
         continue;
       }
       const n = state.barn[crop.id];
       const { coins } = R.quote(state, crop.id, n, t);
-      const promised = R.reserved(state, crop.id);
+      const promised = R.kept(state, crop.id);
       kept += promised;
       sum += R.quote(state, crop.id, n - promised, t).coins;
       setText(price, fmtPrice(R.unitPrice(state, crop.id, t)));
@@ -525,13 +604,13 @@
       const up = demand < 0.9 || R.rising(crop.id, t);
       setClass(trend, up ? 'sobe' : 'desce');
       setText(trend, up ? 'subindo' : 'caindo');
-      html(info, `${demand < 0.9 ? 'procura baixa' : plural(n, 'caixa', 'caixas')}${promised ? ` <span class="prometidas" title="Guardadas para pedidos">${A.icon('pedidos')}${fmt(promised)}<span class="sr"> guardadas para pedidos</span></span>` : ''}`);
+      html(info, `${demand < 0.9 ? 'procura baixa' : plural(n, 'caixa', 'caixas')}${promised ? ` <span class="prometidas" title="Guardadas para pedidos e animais">${A.icon('pedidos')}${fmt(promised)}<span class="sr"> guardadas para pedidos e animais</span></span>` : ''}`);
       button.disabled = !n;
       html(button, n ? `${coin()}${fmt(coins)}` : 'Vender');
       button.setAttribute('aria-label', n ? `Vender ${fmt(n)} ${crop.name.toLowerCase()} por ${fmt(coins)} moedas` : `Nada de ${crop.name.toLowerCase()} para vender`);
     }
     sellEverything.disabled = !sum;
-    html(sellEverything, sum ? `Vender ${kept ? 'o resto' : 'tudo'} por ${coin()}${fmt(sum)}` : kept ? 'O que sobrou é dos pedidos' : 'Colha para ter o que vender');
+    html(sellEverything, sum ? `Vender ${kept ? 'o resto' : 'tudo'} por ${coin()}${fmt(sum)}` : kept ? 'O resto é dos pedidos e animais' : 'Colha para ter o que vender');
   }
 
   // ---- melhorias ----
@@ -565,9 +644,9 @@
   }
 
   // ---- equipe ----
-  const TASK_NAME = { lavoura: 'Lavoura', rega: 'Rega', feira: 'Feira' };
-  const TASK_ICON = { lavoura: 'milho', rega: 'cuidar', feira: 'feira' };
-  const TASK_TEXT = { lavoura: 'Colhe e replanta.', rega: 'Acelera o que demora mais.', feira: 'Vende o que rende mais.' };
+  const TASK_NAME = { lavoura: 'Lavoura', rega: 'Rega', feira: 'Feira', bichos: 'Animais' };
+  const TASK_ICON = { lavoura: 'milho', rega: 'cuidar', feira: 'feira', bichos: 'galinha' };
+  const TASK_TEXT = { lavoura: 'Colhe e replanta.', rega: 'Acelera o que demora mais.', feira: 'Vende o que rende mais.', bichos: 'Recolhe e alimenta, se houver comida para todos.' };
   let person = '';
 
   function drawTeam(t) {
@@ -640,7 +719,7 @@
   });
 
   // As telas abrem como janelas sobre a fazenda, que continua viva atrás.
-  const VIEWS = { fazenda: '', metas: 'Pedidos', feira: 'Feira', colecao: 'Álbum', equipe: 'Equipe', melhorias: 'Melhorias' };
+  const VIEWS = { fazenda: '', metas: 'Pedidos', feira: 'Feira', animais: 'Animais', colecao: 'Álbum', equipe: 'Equipe', melhorias: 'Melhorias' };
   let opener = null;
   function show(name) {
     document.body.dataset.view = name;
@@ -679,6 +758,10 @@
     const badge = {
       metas: state.orders.list.filter((_, i) => R.canDeliver(state, i)).length,
       feira: R.stored(state),
+      animais: R.ANIMALS.filter((a) => {
+        const pen = state.pens[a.id];
+        return pen.open ? R.isReady(pen, now()) || (!pen.load && R.mealsFor(state, a.id, true) > 0) : state.coins >= a.open;
+      }).length,
       colecao: 0,
       equipe: +(R.candidates(state).length > 0 && state.coins >= R.upgradeCost(state, 'ajudante')),
       melhorias: R.UPGRADES.filter((u) => u.id !== 'ajudante' && state.up[u.id] < u.max && state.coins >= R.upgradeCost(state, u.id)).length,
@@ -700,6 +783,7 @@
     drawSeeds();
     drawOrders(t);
     drawMarket(t);
+    drawPens(t);
     drawUpgrades();
     drawCollection();
     drawTeam(t);
@@ -715,6 +799,10 @@
     if (seen.length) parts.push(`<p>O tempo que fez:</p><ul class="colhidos">${seen.map((w) => `<li>${A.icon(w.id)}${report.weather[w.id]}x <span class="sr">${w.name}</span></li>`).join('')}</ul>`);
     if (list.length) {
       parts.push('<p>Seus ajudantes colheram:</p>', `<ul class="colhidos">${list.map((c) => `<li>${A.icon(c.id)}${fmt(report.harvested[c.id])} <span class="sr">${c.name}</span></li>`).join('')}</ul>`);
+    }
+    const made = R.PRODUCTS.filter((p) => report.made[p.id]);
+    if (made.length) parts.push('<p>Os animais produziram:</p>', `<ul class="colhidos">${made.map((p) => `<li>${A.icon(p.id)}${fmt(report.made[p.id])} <span class="sr">${p.name}</span></li>`).join('')}</ul>`);
+    if (list.length || made.length) {
       if (report.trucked) parts.push(`<p>O caminhão vendeu ${plural(report.trucked, 'caixa', 'caixas')} por <b>${plural(report.truckCoins, 'moeda', 'moedas')}</b>.</p>`);
       if (report.stallCoins) parts.push(`<p>A feira rendeu <b>${plural(report.stallCoins, 'moeda', 'moedas')}</b>.</p>`);
       if (report.seedCost) parts.push(`<p>Sementes custaram ${plural(report.seedCost, 'moeda', 'moedas')}.</p>`);
@@ -724,7 +812,9 @@
     if (report.born.length) parts.push(`<p>${report.born.length === 1 ? 'Nasceu uma semente nova' : `Nasceram ${report.born.length} sementes novas`}${report.born.length <= 3 ? `: <b>${joinNames(report.born.map((b) => R.seedName(state, b.id, b.variety)))}</b>` : ''}. Escolha o que plantar em Sementes.</p>`);
     if (ripe) parts.push(`<p>${ripe === 1 ? 'Um canteiro está pronto' : `${ripe} canteiros estão prontos`} para colher.</p>`);
     if (R.stored(state) >= R.capacity(state)) parts.push('<p>O celeiro encheu. Venda na feira para abrir espaço.</p>');
-    if (!list.length && !ripe) parts.push('<p>As plantas continuam crescendo.</p>');
+    const waiting = R.ANIMALS.filter((a) => R.isReady(state.pens[a.id], now())).map((a) => R.GOOD[a.gives].name.toLowerCase());
+    if (waiting.length) parts.push(`<p>Prontos para recolher: ${joinNames(waiting)}.</p>`);
+    if (!list.length && !ripe && !made.length && !waiting.length) parts.push('<p>As plantas continuam crescendo.</p>');
     $('volta-texto').innerHTML = parts.join('');
     if (!$('volta').open) $('volta').showModal();
     $('volta').scrollTop = 0;
@@ -739,12 +829,13 @@
     announceSky(t, report.ms >= AWAY_MS);
     if (report.ms >= AWAY_MS) {
       const ripe = state.plots.filter((p) => R.isRipe(p, t)).length;
-      if (state.plots.some((p) => p.crop) || report.jobs.length || report.turns.length) showAway(report, ripe);
+      if (state.plots.some((p) => p.crop) || R.ANIMALS.some((a) => state.pens[a.id].load) || report.jobs.length || report.turns.length) showAway(report, ripe);
       save();
     } else if (!document.hidden) {
       births.push(...report.born);
       for (const won of report.trophies) toast(`Troféu de ${R.trophyOf(won).name} nas metas ${ofSeason(won.n)}`);
       for (const { index, helper } of report.jobs) Cena.ajudou(index, helper);
+      for (const { pen, helper } of report.pens) Cena.ajudouBicho(pen, helper);
     }
   }
 
@@ -821,8 +912,9 @@
   Cena.iniciar({
     campo: $('campo'),
     lerEstado: () => state,
-    textos: { tempo: (i) => fmtTime(state.plots[i].readyAt - now()), preco: () => fmt(R.plotCost(state)), daParaAbrir: () => state.coins >= R.plotCost(state) },
+    textos: { tempo: (i) => fmtTime(state.plots[i].readyAt - now()), preco: () => fmt(R.plotCost(state)), daParaAbrir: () => state.coins >= R.plotCost(state), falta: (at) => fmtTime(at - now()), numero: fmt },
     aoTocar: touchPlot,
+    aoCuidar: tendPen,
     aoAbrir: buyPlot,
     aoSoltar: showBirth,
     aoVisitar: (name) => { if (!stopped) { opener = null; show(name); draw(); $('fechar').focus({ preventScroll: true }); } },
