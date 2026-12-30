@@ -9,8 +9,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icone-192.png">
 <link rel="apple-touch-icon" href="icons/icone-192.png">
-<link rel="stylesheet" href="css/jogo.css">
-<link rel="stylesheet" href="css/cena.css">
+<link rel="stylesheet" href="css/jogo.css?v=1">
+<link rel="stylesheet" href="css/cena.css?v=1">
 </head>
 <body data-view="fazenda">
 <h1 class="sr">Farm Valley</h1>
@@ -77,6 +77,25 @@
   <form method="dialog"><button class="botao">Voltar para a fazenda</button></form>
 </dialog>
 
+<dialog id="novidades" class="janela" aria-labelledby="novidades-titulo">
+  <h2 id="novidades-titulo">Novidades</h2>
+  <div id="novidades-texto"></div>
+  <form method="dialog" class="opcoes">
+    <button class="botao" id="novidades-ir"></button>
+    <button class="botao claro" value="">Voltar para a fazenda</button>
+  </form>
+</dialog>
+
+<dialog id="socorro" class="janela" aria-labelledby="socorro-titulo">
+  <h2 id="socorro-titulo"></h2>
+  <p id="socorro-texto"></p>
+  <div class="opcoes">
+    <button type="button" class="botao" id="socorro-tentar">Recarregar</button>
+    <button type="button" class="botao claro" id="socorro-copia"></button>
+    <button type="button" class="botao claro" id="socorro-nova">Começar outra fazenda</button>
+  </div>
+</dialog>
+
 <dialog id="previsao" class="janela" aria-labelledby="previsao-titulo">
   <h2 id="previsao-titulo"></h2>
   <div id="previsao-texto"></div>
@@ -139,6 +158,7 @@
   <p>O jogo salva sozinho neste aparelho.</p>
   <div class="opcoes">
     <button type="button" class="botao claro" id="som" aria-pressed="true">Som ligado</button>
+    <button type="button" class="botao claro" id="ver-novidades">Novidades</button>
     <button type="button" class="botao claro" id="visual">Mudar o fazendeiro</button>
     <button type="button" class="botao claro" id="historia">Ver a historinha</button>
     <button type="button" class="botao claro" id="recomecar">Recomeçar do zero</button>
@@ -153,14 +173,16 @@
   <p>A fazenda continua por lá. Para jogar aqui, recarregue esta página.</p>
 </dialog>
 
-<script src="js/regras.js"></script>
-<script src="js/personagem.js"></script>
-<script src="js/pintura.js"></script>
-<script src="js/arte.js"></script>
-<script src="js/virada.js"></script>
-<script src="js/telavirada.js"></script>
-<script src="js/cena.js"></script>
-<script src="js/abertura.js"></script>
-<script src="js/tela.js"></script>
+<script src="js/regras.js?v=1"></script>
+<script src="js/personagem.js?v=1"></script>
+<script src="js/pintura.js?v=1"></script>
+<script src="js/arte.js?v=1"></script>
+<script src="js/virada.js?v=1"></script>
+<script src="js/telavirada.js?v=1"></script>
+<script src="js/cena.js?v=1"></script>
+<script src="js/abertura.js?v=1"></script>
+<script src="js/novidades.js?v=1"></script>
+<script src="js/cofre.js?v=1"></script>
+<script src="js/tela.js?v=1"></script>
 </body>
 </html>

@@ -4,8 +4,7 @@
 
   const R = globalThis.Regras;
   const A = globalThis.Arte;
-  const { TelaVirada, Cena, Abertura } = globalThis;
-  const KEY = 'farm-valley:save';
+  const { TelaVirada, Cena, Abertura, Cofre, Novidades } = globalThis;
   const PREFS = 'farm-valley:som';
   const OWNER = 'farm-valley:aba';
   const AWAY_MS = 60 * 1000;
@@ -19,17 +18,16 @@
     set(key, value) { try { localStorage.setItem(key, value); return true; } catch { return false; } },
   };
 
-  const savedText = store.get(KEY);
-  let state = savedText && R.load(savedText, now());
-  // Nunca apaga um save que não deu para ler: guarda uma cópia antes de começar outro.
-  const unreadable = !!savedText && !state;
-  if (unreadable) store.set(`${KEY}:ilegivel`, savedText);
+  const cofre = Cofre.criar({ store, load: R.load, versao: Novidades.VERSAO });
+  const { state: savedState, problema } = cofre.abrir(now());
   const randomSeed = () => Math.floor(Math.random() * 2 ** 32);
-  state = state || R.newGame(now(), randomSeed());
+  // Quem começa agora não precisa das notas de atualizações passadas.
+  const freshFarm = () => Object.assign(R.newGame(now(), randomSeed()), { vista: Novidades.VERSAO });
+  let state = savedState || freshFarm();
 
   let tool = 'alface';
   let soundOn = store.get(PREFS) !== 'desligado';
-  let stopped = false;
+  let stopped = !!problema; // parado, nada é gravado
   let saveFailed = false;
 
   // ---- textos ----
@@ -841,7 +839,7 @@
 
   function save() {
     if (stopped) return;
-    const ok = store.set(KEY, R.save(state));
+    const ok = cofre.gravar(state, R.save);
     if (!ok && !saveFailed) toast('Este navegador não deixou salvar o jogo');
     saveFailed = !ok;
   }
@@ -877,7 +875,7 @@
       resetButton.textContent = 'Apagar esta fazenda? Toque de novo para confirmar';
       return;
     }
-    state = R.newGame(now(), randomSeed());
+    state = freshFarm();
     births.length = 0;
     lastSpell = 0;
     tool = 'alface';
@@ -907,6 +905,62 @@
   $('visual').addEventListener('click', () => { $('menu').close(); openStory({ so: 'criar' }); });
   $('historia').addEventListener('click', () => { $('menu').close(); openStory({ so: 'historia' }); });
 
+  // ---- novidades da atualização ----
+  const dateText = (iso) => new Date(`${iso}T12:00`).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
+  function openNews(notes) {
+    const [first] = notes;
+    $('novidades-texto').innerHTML = notes.map((note) => `<article class="nota"><h3>${note.titulo}</h3><p class="dica">${dateText(note.data)}</p>
+      <ul>${note.itens.map((item) => `<li>${A.icon(item.icone)}<span>${item.texto}</span></li>`).join('')}</ul></article>`).join('');
+    $('novidades-ir').hidden = !first.ir;
+    $('novidades-ir').textContent = first.botao || '';
+    $('novidades-ir').value = first.ir || '';
+    $('novidades').returnValue = '';
+    $('novidades').showModal();
+    $('novidades').scrollTop = 0;
+  }
+  // Espera a vez: primeiro a historinha e o resumo do tempo fora.
+  function showNews() {
+    if (stopped || !state.fazendeiro || Cena.ocupada() || document.querySelector('dialog[open]')) return;
+    const notes = Novidades.naoVistas(state.vista);
+    if (notes.length) openNews(notes);
+  }
+  $('novidades').addEventListener('close', () => {
+    if (stopped) return;
+    state.vista = Novidades.VERSAO;
+    save();
+    const view = $('novidades').returnValue;
+    if (!Object.hasOwn(VIEWS, view)) return;
+    show(view);
+    draw();
+    $('fechar').focus({ preventScroll: true });
+  });
+  $('ver-novidades').addEventListener('click', () => { $('menu').close(); openNews(Novidades.NOTAS); });
+
+  // ---- save que não abriu: nada é apagado sem a pessoa escolher ----
+  function openTrouble() {
+    const old = problema === 'antigo';
+    const copy = old ? null : cofre.copiaBoa(now());
+    $('socorro-titulo').textContent = old ? 'Tem uma versão mais nova do jogo' : 'Não consegui abrir sua fazenda';
+    $('socorro-texto').textContent = old ? 'Sua fazenda está guardada. Recarregue a página para continuar de onde parou.'
+      : 'Ela continua guardada neste aparelho, e nada foi apagado. Tente de novo; se não abrir, volte mais tarde.';
+    $('socorro-copia').hidden = !copy;
+    if (copy) $('socorro-copia').textContent = `Usar a cópia de ${new Date(copy.em).toLocaleDateString('pt-BR')}`;
+    $('socorro-nova').hidden = old;
+    const swap = (text) => {
+      if (cofre.trocar(text, now())) location.reload();
+      else $('socorro-texto').textContent = 'Este navegador está sem espaço para guardar a fazenda antiga, então não mexi em nada.';
+    };
+    $('socorro-tentar').addEventListener('click', () => location.reload());
+    $('socorro-copia').addEventListener('click', () => swap(copy.save));
+    $('socorro-nova').addEventListener('click', () => {
+      if ($('socorro-nova').dataset.armed) return swap('');
+      $('socorro-nova').dataset.armed = '1';
+      $('socorro-nova').textContent = 'Começar do zero? Toque de novo para confirmar';
+    });
+    $('socorro').addEventListener('cancel', (e) => e.preventDefault());
+    $('socorro').showModal();
+  }
+
   // ---- início ----
   document.querySelectorAll('[data-icon]').forEach((el) => { el.innerHTML = A.icon(el.dataset.icon); });
   Cena.iniciar({
@@ -923,9 +977,9 @@
   tick();
   save();
   draw();
-  if (unreadable) toast('Não consegui ler o jogo salvo. Guardei uma cópia e comecei outra fazenda.');
-  if (!state.fazendeiro) openStory();
-  setInterval(() => { if (!document.hidden) { tick(); draw(); showBirth(); } }, 250);
+  if (problema) openTrouble();
+  else if (!state.fazendeiro) openStory();
+  setInterval(() => { if (!document.hidden) { tick(); draw(); showNews(); showBirth(); } }, 250);
   setInterval(() => { if (!document.hidden) { tick(); save(); } }, 10000);
   document.addEventListener('visibilitychange', () => { tick(); save(); draw(); });
   addEventListener('pagehide', save);

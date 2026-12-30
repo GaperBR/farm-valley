@@ -36,17 +36,33 @@ Para colocar no ar com o GitHub Pages: **Settings → Pages → Deploy from a br
 | `js/cena.js` | A fazenda viva: câmera, toques nos canteiros, gente trabalhando, luz e tempo. |
 | `js/abertura.js` | Título, historinha e criação do fazendeiro. |
 | `js/arte.js` | Ícones, rostos e plantas em pixel art. Arquivo gerado, não edite. |
-| `js/tela.js` | Interface, toques, som e jogo salvo. |
+| `js/novidades.js` | Notas de atualização e número da versão do jogo. |
+| `js/cofre.js` | Abre, copia e grava o jogo salvo. Não depende da tela. |
+| `js/tela.js` | Interface, toques e som. |
 | `css/jogo.css`, `css/cena.css` | Layouts de PC, celular em pé e celular deitado. `--p` é o tamanho do pixel. |
 | `img/` | Molduras e botões em pixel art. Também gerados. |
 | `ferramentas/` | Desenhos de origem em SVG e o script que gera `js/arte.js` e `img/`. O jogo não carrega esta pasta. |
-| `tests/` | Testes das regras. |
+| `tests/` | Testes das regras e do jogo salvo. `tests/saves/` tem fazendas gravadas por versões publicadas. |
 
 A duração do clima (`SPELL`) e das estações (`SEASON`) e as chances de cada tempo ficam no começo de `js/regras.js`. O sorteio usa um número guardado no save, então o cálculo com o jogo fechado dá sempre o mesmo resultado.
 
 Os animais ficam em `ANIMALS` e `PRODUCTS` (`js/regras.js`): comida, tempo, preço e custo. Objetivo novo no meio de `GOALS` precisa de cuidado com os saves: veja `loadGoal`.
 
 Para criar uma planta, acrescente uma linha em `CROPS` (`js/regras.js`) e os desenhos em `FIELD` e `ICON` (`ferramentas/arte-svg.js`) e em `plantacao` (`js/pintura.js`). A barra de sementes tem lugar para seis plantas; com mais, ajuste `.sementes` no CSS.
+
+## Como lançar uma atualização
+
+**Nenhuma atualização pode tirar save ou progresso de um jogador.** A `main` vai para o ar a cada merge, então antes dele:
+
+1. Acrescente a nota no começo de `NOTAS` (`js/novidades.js`), com o próximo número. Quem já joga vê a nota na primeira entrada; quem começa agora, não.
+2. Troque o `?v=` de todos os arquivos no `index.html` pelo mesmo número. É isso que impede o navegador de misturar arquivos velhos e novos.
+3. Se o save ganhou campos, leia-os em `load` (`js/regras.js`) com um valor padrão para quem não os tem. Não mude o `id` de plantas, animais ou melhorias, nem baixe um limite (`max`): isso apaga o que o jogador já tem.
+4. Grave uma fazenda da versão nova em `tests/saves/`. Nunca edite nem apague as antigas.
+5. Rode `npm test`: todas as fazendas antigas precisam abrir com tudo no lugar.
+
+Se algo der errado mesmo assim, o jogo se protege. Antes da primeira gravação de cada versão, ele guarda uma cópia do save (as 3 últimas, em `farm-valley:save:copias`). Se não conseguir ler o save, para sem gravar nada, e uma correção publicada depois ainda encontra a fazenda. Uma página velha se recusa a abrir o save de uma versão mais nova. Por isso, não volte a `main` para uma versão com número menor: corrija com uma nova.
+
+## Testes
 
 Testes (Node 22 ou mais novo, sem dependências):
 
